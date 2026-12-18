@@ -1,6 +1,7 @@
-/* flora.js v1.0.0: built by build.mjs from the original, do not edit by hand */
+/* flora.js v1.1.0: built by build.mjs from the original, do not edit by hand */
 (() => {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+window.MN=window.MN||{on:false};
 /* ---------- living plants: WebGL2, every petal and leaf is its own curved sheet ---------- */
 const still=matchMedia('(prefers-reduced-motion:reduce)'),cv=$('#gl'),rnd=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s^s>>>14)>>>0)/4294967296);
 const mix=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=t=>t*t*(3-2*t),D2R=Math.PI/180;
@@ -38,7 +39,7 @@ function boot(){
   vaP=gl.createVertexArray();gl.bindVertexArray(vaP);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);vaP.n=v.length/2;
   bI=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bI);gl.bufferData(gl.ARRAY_BUFFER,buf.byteLength,gl.DYNAMIC_DRAW);for(let i=0;i<5;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(i+1,1)}
   gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.clearColor(0,0,0,0);
-  const im=new Image;im.onload=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,5);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameteri(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);tex=true};im.crossOrigin='anonymous';im.src='https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.0.0/flora.webp';
+  const im=new Image;im.onload=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,5);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameteri(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);tex=true};im.crossOrigin='anonymous';im.src='https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.1.0/flora.webp';
   return true}
 /* geometry of stems */
 const spline=(P,step)=>{const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(i-1,0)],b=P[i],c=P[i+1],d=P[Math.min(i+2,P.length-1)],n=Math.max(2,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/step));for(let j=0;j<n;j++){const t=j/n,f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);o.push([f(0),f(1)])}}o.push(P[P.length-1]);return o};
@@ -134,16 +135,16 @@ const C_WOOD=[.20,.12,.08,.47,.32,.22,.74,.58,.44],C_ROSE=[.15,.14,.07,.40,.36,.
 function plant(){
   for(const a of[...ivy,...(over?[over.v]:[]),...flowers,...wist,...wist.flatMap(v=>v.rac)].map(p=>p.va).concat(grass.flatMap(g=>g.va))){gl.deleteBuffer(a.b);gl.deleteVertexArray(a)}
   const old=[ivy.map(v=>v.front/v.L),flowers.map(f=>[f.front/f.L,f.b,f.on,f.wait]),wist.map(v=>[v.front/v.L,v.rac.map(q=>[q.front/q.len,q.wait,q.fl.map(f=>f.age)])]),grass.map(g=>g.front/g.max),over?over.v.front/over.v.L:0,over&&over.r?over.r.front/over.r.L:0,over&&over.b2?over.b2.front/over.b2.L:0],y0=scrollY,R=s=>{const r=$(s).getBoundingClientRect();return{l:r.left,r:r.right,t:r.top+y0,b:r.bottom+y0,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+y0+r.height/2}};
-  const hero=R('.hero'),grid=R('.grid'),sv=R('.serv'),pr=R('.proc'),ab=R('.about'),st=R('.stack'),ex=R('.exp'),fq=R('.faq'),fl=R('.faq .side'),mail=R('.mail'),ad=R('#brief'),dh=document.body.scrollHeight,m=W<=767,A=q=>$$(q).map(e=>{const r=e.getBoundingClientRect();return{e,l:r.left,r:r.right,t:r.top+y0,b:r.bottom+y0,w:r.width,h:r.height,cx:r.left+r.width/2}});
+  const hero=R('.hero'),grid=R('.grid'),sv=R('.serv'),pr=R('.proc'),ab=R('.about'),st=R('.stack'),ex=R('.exp'),fq=R('.faq'),fl=R('.faq .side'),mail=R('.mail'),ad=R('#brief'),dh=document.body.scrollHeight,m=W<=767,tb=!m&&W<=991,cta=R('.hero .cta'),ahd=R('.about h2'),A=q=>$$(q).map(e=>{const r=e.getBoundingClientRect();return{e,l:r.left,r:r.right,t:r.top+y0,b:r.bottom+y0,w:r.width,h:r.height,cx:r.left+r.width/2}});
   ivy=[];flowers=[];wist=[];falls=[];const hr=document.createRange();hr.selectNodeContents($('.hero h1 span:last-child'));const h1=R('.hero h1');h1.w=hr.getBoundingClientRect().width;const room=h1.t-hero.t;HB=hero.b;
   const k=m?.56:cl(W/1440,.72,1.15),add=(o,x)=>{flowers.push(makeFlower({delay:.1,leaves:2,ax:(o.x/W-.5)*.6,ay:-.45,max:1,bend:0,...o}));Object.assign(flowers[flowers.length-1],x||{})},meadow=dh-120*k;
   /* services: a fern for every row, curled as a fiddlehead; the row in use unrolls its frond */
-  let fb;{const sr=A('.serv li'),x0=m?W-40:(Math.max(...$$('.serv li h3').map(h=>{const g=document.createRange();g.selectNodeContents(h);return g.getBoundingClientRect().right}))+A('.serv li p')[0].l)/2+12*k,by=sr[sr.length-1].b+(m?30:56*k),kf=m?.6:k;
-   ferns=sr.map((q,i)=>{const d=i%2?1:-1,ty=(q.t+q.b)/2,bx=x0+(i-2.5)*(m?3:7)*kf,T=[x0+d*(m?16:58)*kf,ty-(m?4:10)*kf],C=[bx-d*(m?14:40)*kf,mix(by,ty,.62)],o=ferns&&ferns[i];return{e:q.e,B:[bx,by],C,T,d,u:o?o.u:.4,rest:.42,g:o?o.g:0,i,ph:i*1.7,k:kf,ps:(m?24:44)*kf,len:Math.hypot(T[0]-bx,T[1]-by),top:Math.min(ty,by)}});
-   for(const[dx,h,d,i]of[[-70,150,-1,6],[64,190,1,7],[-30,250,-1,8],[-110,115,-1,9],[105,135,1,10],[25,215,1,11],[-50,185,-1,12],[85,95,1,13],[-130,80,-1,14]]){const bx=x0+dx*.3*kf,B=[bx,by],T=[x0+dx*kf,by-h*kf];ferns.push({e:null,B,C:[bx+dx*.15*kf,by-h*.75*kf],T,d,u:.9,rest:.9,g:0,i,ph:i*1.3,k:kf*.8,ps:(m?20:34)*kf,len:h*kf,top:T[1]})}
-   bug={len:m?22:30*k};fb=[[x0,by-4,m?84:150*k],[x0-(m?50:120*k),by-2,m?50:95*k],[x0+(m?-30:125*k),by,m?44:100*k],[x0+(m?-60:30*k),by+3,m?40:80*k]];if(!m)fb.push([x0+215*k,by-2,65*k])}
+  let fb;{const sr=A('.serv li'),x0=m?W-6:tb?(q=>q.r+(W-q.r)*.5)(A('.serv li p')[0]):(Math.max(...$$('.serv li h3').map(h=>{const g=document.createRange();g.selectNodeContents(h);return g.getBoundingClientRect().right}))+A('.serv li p')[0].l)/2+12*k,by=sr[sr.length-1].b+(m?30:56*k),kf=m?.95:tb?k*.95:k,st=m||tb;
+   ferns=sr.map((q,i)=>{const d=i%2?1:-1,ty=(q.t+q.b)/2,bx=x0+(i-2.5)*7*kf,T=[x0+d*58*kf,ty-10*kf],C=[bx-d*40*kf,mix(by,ty,.62)],o=ferns&&ferns[i];return{e:q.e,st,B:[bx,by],C,T,d,u:st?.97:o?o.u:.4,rest:st?.97:.42,g:st?1:o?o.g:0,i,ph:i*1.7,k:kf,ps:44*kf,len:Math.hypot(T[0]-bx,T[1]-by),top:Math.min(ty,by)}});
+   for(let[dx,h,d,i]of[[-70,150,-1,6],[64,190,1,7],[-30,250,-1,8],[-110,115,-1,9],[105,135,1,10],[25,215,1,11],[-50,185,-1,12],[85,95,1,13],[-130,80,-1,14]]){if(m)dx*=.55;const bx=x0+dx*.3*kf,B=[bx,by],T=[x0+dx*kf,by-h*kf];ferns.push({e:null,st,B,C:[bx+dx*.15*kf,by-h*.75*kf],T,d,u:.9,rest:.9,g:st?1:0,i,ph:i*1.3,k:kf*.8,ps:34*kf,len:h*kf,top:T[1]})}
+   bug={len:m?22:30*k};fb=[[x0,by-4,m?84:150*k],[x0-(m?50:120*k),by-2,m?50:95*k],[x0+(m?-30:125*k),by,m?44:100*k],[x0+(m?-60:30*k),by+3,m?40:80*k]];if(!m&&!tb)fb.push([x0+215*k,by-2,65*k])}
   /* process: seed, seedling, bud, bloom */
-  const pl=A('.proc .plot'),spots=[];pl.forEach((q,i)=>{const H=[64,150,205,236][i]*(m?.62:k),x=q.l+(m?q.w*.5:Math.min(q.w*.42,130*k)),b=q.b-10;spots.push([x,b,(m?70:120*k)]);add({type:0,x:x+[5,-6,8,-4][i]*k,y:b-H,R:[46,52,62,92][i]*(m?.62:k),base:[x,b+6],bend:[10,-16,18,-22][i]*k,max:[0,.02,.15,1][i],ax:.08,ay:i===3?-.42:-.8,seed:60+i*3,leaves:[2,3,3,3][i]},{green:i===0,wait:.3+i*1.5,pace:.9,trig:q.b-60})});
+  const pl=A('.proc .plot'),spots=[];pl.forEach((q,i)=>{const H=[64,150,205,236][i]*(m?.8:k),x=q.l+(m?q.w*.5:Math.min(q.w*.42,130*k)),b=q.b-10;spots.push([x,b,(m?70:120*k)]);add({type:0,x:x+[5,-6,8,-4][i]*k,y:b-H,R:[46,52,62,92][i]*(m?.8:k),base:[x,b+6],bend:[10,-16,18,-22][i]*k,max:[0,.02,.15,1][i],ax:.08,ay:i===3?-.42:-.8,seed:60+i*3,leaves:[2,3,3,3][i]},{green:i===0,wait:.3+i*1.5,pace:.9,trig:q.b-60})});
   /* stack: a whole daisy for a tool in use, missing petals for one still being learned */
   A('.stack li').forEach((q,i)=>{const half=q.e.classList.contains('half'),R=m?31:43*k,x=q.l+(m?33:43*k),y=q.t+(m?34:46*k);add({type:half?5:4,x,y,R,base:[x,y+3],max:1,ax:((i*37)%10-5)*.028,ay:-.10-((i*23)%7)*.02,seed:80+i*3+(i>>2),leaves:0},{el:q.e,loose:half,wait:(i*7%16)*.13,pace:.8+(i%4)*.1,trig:q.t+60})});
   grass=[makeGrass(W,dh,m?.62:cl(W/1440,.75,1.1),5),makeTufts(spots,m?.5:.62*k,9),makeTufts(fb,m?.5:.66*k,21)];
@@ -165,9 +166,10 @@ function plant(){
      [2,.02,160,22,1,.1,-.5,1,8,2,5,1,.55],[1,.125,128,24,1,-.1,-.6,1,-6,1,6.5,1,.55],[4,.178,176,22,1,.2,-.6,1,10,1,4,1,.6],[2,.325,150,20,1,-.2,-.5,1,-8,2,7,1,.55],[3,.468,140,24,1,.1,-.6,1,6,1,3,1,.55],[4,.522,190,22,1,-.1,-.55,1,-10,1,8.5,1,.6],[2,.645,168,20,1,.2,-.5,1,8,2,6,1,.55],[1,.77,130,24,1,-.2,-.6,1,-6,1,2,1,.55],[4,.838,172,22,1,.1,-.55,1,10,1,7.2,1,.6],[2,.92,154,20,1,-.1,-.5,1,-8,2,5.5,1,.55]]
     .forEach(([type,x,h,R,max,ax,ay,az,ln,leaves,wait,pace,dim],i)=>add({type,x:W*x,y:dh-h*k,R:R*k,base:[W*x+ln*k,dh+4],bend:-ln*.7*k,max,ax,ay,az,seed:20+i*5,leaves},{wait,pace,trig:meadow,dim}));
   }else{const e=W-7;
-    ivy.push(makeIvy([[W+8,-20],[W-12,90],[e,hero.b*.55],[e-2,hero.b],[e,grid.t],[W-8,grid.cy],[e,grid.b+30]],{seed:7,k:k*.9,branch:330,jas:1}));
+    ivy.push(makeIvy([[W+10,cta.b+18],[W-10,cta.b+110],[e,hero.b+40],[e-2,grid.t-160],[e,grid.t],[W-8,grid.cy],[e,grid.b+30]],{seed:7,k:k*.9,branch:330,jas:1}));
+    {const fx=R('.facts');ivy.push(makeIvy([[W+10,pr.t-60],[W-10,pr.t+120],[e,pr.cy],[e-2,pr.b-160],[W-6,ahd.t-190],[W*.86,ahd.t-92],[W*.66,ahd.t-64],[W*.46,ahd.t-88],[W*.27,ahd.t-60],[W*.1,ahd.t-30],[7,ahd.t+30],[4,ahd.t+80]],{seed:19,k:k*.9,branch:300,jas:1}))}
     ivy.push(makeIvy([[W+8,fq.t+30],[W-10,fq.t+140],[e,fq.b],[W-14,mail.t+60],[e,ad.b+30],[W-24,dh-20]],{seed:29,k:k*.9,branch:260,jas:1}));
-    const u=.62*W/390,f=l=>Math.min(l,room-84);wist.push(makeWist([[-20,-10],[W*.10,60],[W*.30,82],[W*.50,62],[W*.70,84],[W*.86,66]],{seed:11,k:u,hang:[[.10,210,.6],[.29,f(330),.2],[.50,f(400),.8],[.70,250,1.3],[.84,150,1.8]].map(([x,l,d])=>[W*x,l,d])}));
+    const u=.44*W/390,f=l=>Math.min(l*.72,room-84);wist.push(makeWist([[-20,-10],[W*.10,60],[W*.30,82],[W*.50,62],[W*.70,84],[W*.86,66]],{seed:11,k:u,hang:[[.10,f(210),.6],[.29,f(330),.2],[.50,f(400),.8],[.70,f(250),1.3],[.84,f(150),1.8]].map(([x,l,d])=>[W*x,l,d])}));
     [[0,.10,236,42,1,-.1,-.45,1,.6,2],[3,.235,330,36,1,-.35,-.35,1,2.2,2],[2,.36,206,25,1,.3,-.3,1,4.8,3],[1,.46,104,30,1,.1,-.6,1,6.4,1],[2,.555,252,25,1,-.6,-.55,.6,1.4,3],[3,.655,158,30,1,.3,-.5,1,5.6,2],[2,.745,296,27,1,.3,-.35,1,3.2,3],[0,.82,176,36,1,-.2,-.5,1,7.3,2],[2,.925,312,25,1,-.2,-.4,1,.9,3],[1,.93,96,32,1,.2,-.5,1,4.1,1],[4,.04,150,24,1,-.1,-.55,1,3.6,1],[4,.30,120,22,1,.2,-.6,1,6.1,1],[4,.60,190,26,1,-.1,-.5,1,2.6,2],[4,.87,140,22,1,.2,-.6,1,5.3,1]]
     .forEach(([type,x,h,R,max,ax,ay,az,wait,leaves],i)=>{const ln=[14,-18,22,-8,-20,16,-24,10,-14,8,12,-10,16,-12][i];add({type,x:W*x,y:dh-h,R,base:[W*x+ln,dh+4],bend:-ln*.7,max,ax,ay,az,seed:20+i*5,leaves},{wait,pace:1,trig:dh-70})})}
   ivy.forEach((v,i)=>{if(old[0][i])v.front=old[0][i]*v.L});flowers.forEach((f,i)=>{const o=old[1][i];if(o){f.front=o[0]*f.L;f.b=o[1];f.on=o[2];if(f.on)f.wait=o[3]}});
@@ -192,7 +194,7 @@ const half=(a,b)=>{if(b===undefined)gl.disable(gl.SCISSOR_TEST);else{gl.enable(g
 let prev=0,slow=0,fr=0;
 function frame(now){
   requestAnimationFrame(frame);if(!ok||!tex||document.hidden)return;
-  const rm=still.matches,t=rm?0:now/1000,dt=Math.min(.05,(now-prev)/1000||.016),raw=now-prev;prev=now;const y=scrollY;if(rm&&drawn===y)return;drawn=y;
+  const rm=still.matches,t=rm?0:now/1000,dt=Math.min(.05,(now-prev)/1000||.016),raw=now-prev;prev=now;const y=scrollY;if(rm&&drawn===y&&window.MN.on===window.MN.was)return;drawn=y;window.MN.was=window.MN.on;
   if(!rm&&fr++>30&&raw<400){slow=raw>30?slow+1:Math.max(0,slow-.5);if(slow>28&&scale>.7){scale*=.78;slow=0;fr=0;size()}}
   const doc=document.documentElement.scrollHeight,top=Math.max(0,Math.min(y-(H-VH)/2,doc-H)),lo=top-60,hi=top+H+60,mx=mo.x,my=mo.y+y;
   cv.style.transform=`translate3d(0,${top}px,0)`;nI=0;
@@ -205,6 +207,10 @@ function frame(now){
     for(const f of v.fl){if(f.y<lo||f.y>hi||f.s>v.front)continue;const g=ease(cl((v.front-f.s)/(140*v.k))),o=f.bud?0:ease(cl((v.front-f.s-50*v.k)/(260*v.k))),dx=f.x-mx,dy=f.y-my,p=dx*dx+dy*dy<16900?Math.exp(-(dx*dx+dy*dy)/6000)*.45:0,fl=Math.sin(t*1.3+f.ph)*.07,R=f.R*mix(.25,1,g),A0=f.A[0]+fl+Math.sign(dx||1)*p;
       if(o<.06){const B=f.B;for(let j=0;j<3;j++)put(f.x,f.y,f.z,R*1.15,B[0]+A0*.3,B[1],B[2],j*2.09+f.ph,.1,.32,.25,.28,45,45,0,0,1,1,1,.9)}
       else{for(let j=0;j<5;j++){const w=j*1.2566+f.ph,qx=-Math.cos(w)*R*.2*o,qy=-Math.sin(w)*R*.2*o;put(f.x+qx,f.y+qy,f.z,R*mix(.6,1,o),A0,f.A[1]-p*.3,1,w,mix(.3,1.3,o),mix(.6,-.12,o),.12,.43,41,42,0,R*.14,1,1,1,.95);put(f.x,f.y,f.z+1,R*.5,A0,f.A[1]-p*.3,1,w+.63,mix(.2,.7,o),-.2,.3,.2,46,46,0,R*.04,1,1,1,.92)}}}};
+  /* the open menu: one mandevilla grows down its right edge, the page plants rest */
+  if(!window.MN.on&&window.MN.v){gl.deleteBuffer(window.MN.v.va.b);gl.deleteVertexArray(window.MN.v.va);window.MN.v=null}
+  if(window.MN.on){if(!window.MN.v){const s=W<=767?1:1.3,e=W-8,y0=y;window.MN.v=makeIvy([[W+14,y0-24],[W-16*s,y0+VH*.1],[e,y0+VH*.22],[W-34*s,y0+VH*.34],[e-4,y0+VH*.46],[W-24*s,y0+VH*.57]],{seed:41,k:(W<=767?.56:.74)*.95,branch:240,jas:1});window.MN.v.front=0}
+    const v=window.MN.v;v.front=rm?v.L+400:Math.min(v.L+400,v.front+(v.L+400)*dt/1.5);vine(v,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stems(top,[v]);leaves(top,nI,buf);gl.bindVertexArray(null);return}
   if(over&&over.y<hi&&over.y+over.h>lo){vine(over.v);const n1=nI;if(over.r)vine(over.r,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);over.b=buf.slice(0,n1*20);if(over.v.front>0){half(0,over.x);stems(top,[over.v]);leaves(top,n1,buf);half()}if(over.r&&over.r.front>0){stems(top,[over.r]);leaves(top,nI-n1,buf.subarray(n1*20))}
     const g=over.g,sy=Math.max(over.y,top),ey=Math.min(over.y+over.h,top+H),c=over.c;g.clearRect(0,0,c.width,c.height);if(ey>sy){g.drawImage(cv,0,(sy-top)*D,cv.width,(ey-sy)*D,0,(sy-over.y)*over.d,c.width,(ey-sy)*over.d);if(over.fd){const H2=c.height,b=over.fd*over.d,t2=b*.6,G=g.createLinearGradient(0,0,0,H2);G.addColorStop(0,'#000');G.addColorStop(t2/H2,'rgba(0,0,0,0)');G.addColorStop(1-b/H2,'rgba(0,0,0,0)');G.addColorStop(1,'#000');g.globalCompositeOperation='destination-out';g.fillStyle=G;g.fillRect(0,0,c.width,H2);g.globalCompositeOperation='source-over'}}nI=0}
   for(const v of ivy)vine(v);
@@ -234,12 +240,12 @@ function frame(now){
       else put(hx,hy,z,l*mix(rs?1.02:mg?.86:.60,1,u),ax,ay,az,c.ph+f.ang,mix(rs?.60-c.q*.40:mg?.10+c.q*.04:.78-c.q*.35,c.a,u)+br*u+Math.sin(t*1.1+c.j)*.012,mix(rs?-1.02:mg?-.15:-1.62,c.cu,u),mix(.42,c.cup,u),c.w*mix(rs?.46:mg?.7:.86,1,u),f.green?14:c.c,f.green?14:c.b,0,R*.02*c.q,c.T[0]*dm,c.T[1]*dm,c.T[2]*dm,c.ao)}}
   if(ferns){let tx=null,ty,ta;for(const F of ferns){if(F.top>hi||F.B[1]<lo)continue;
       if(F.g<1&&y+VH>F.T[1]+80*F.k)F.g=rm?1:Math.min(1,F.g+dt*.55*(F.g>0||F.i*.25<(F.w=(F.w||0)+dt)?1:0));if(F.g<=0)continue;
-      const on=F.e&&F.e.lit,tu=on?1:F.rest;F.u=rm?tu:F.u+(tu-F.u)*(1-Math.exp(-dt*(on?2:1.4)));const u=F.u*ease(F.g),G=ease(F.g),N=34,P=[F.B.slice()];let a=0,E=0,px=F.B[0],py=F.B[1];
+      const on=!F.st&&F.e&&F.e.lit,tu=on?1:F.rest,tw=F.st?0:t;F.u=rm?tu:F.u+(tu-F.u)*(1-Math.exp(-dt*(on?2:1.4)));const u=F.u*ease(F.g),G=ease(F.g),N=34,P=[F.B.slice()];let a=0,E=0,px=F.B[0],py=F.B[1];
       const bz=(t,j)=>{const s=1-t;return s*s*F.B[j]+2*s*t*F.C[j]+t*t*F.T[j]};
-      for(let i=1;i<=N;i++){const t0=(i-1)/N,t1=i/N,dx=bz(t1,0)-bz(t0,0),dy=bz(t1,1)-bz(t0,1),s=i/N;E+=F.d*(1-u)*.95*s*s*s+Math.sin(t*.8+F.ph)*.0025*s;a=Math.atan2(dy,dx)+E;const l=Math.hypot(dx,dy)*(1-(1-u)*.62*s*s)*G;px+=Math.cos(a)*l;py+=Math.sin(a)*l;P.push([px,py,a,l])}
+      for(let i=1;i<=N;i++){const t0=(i-1)/N,t1=i/N,dx=bz(t1,0)-bz(t0,0),dy=bz(t1,1)-bz(t0,1),s=i/N;E+=F.d*(1-u)*.95*s*s*s+Math.sin(tw*.8+F.ph)*.0025*s;a=Math.atan2(dy,dx)+E;const l=Math.hypot(dx,dy)*(1-(1-u)*.62*s*s)*G;px+=Math.cos(a)*l;py+=Math.sin(a)*l;P.push([px,py,a,l])}
       for(let i=1;i<=N;i++){const[x1,y1,a1,l1]=P[i],[x0_,y0_]=P[i-1],s=i/N,th=mix(4.4,1.2,s)*F.k;put(x0_,y0_,54,l1*1.3+.5,0,0,1,a1-Math.PI/2,1.5708,.01,0,th/(2*(l1*1.3+.5)),38,38,0,0,1,1,1,1);
         if(i>3){const op=cl((u-s*.62)/.38),sz=F.ps*Math.pow(Math.sin(Math.PI*Math.min(1,s*1.08)),.7)*(1-.5*s)*mix(.3,1,op)*G*Math.pow(F.len/520,.25);
-          for(const sd of[-1,1])put(x0_,y0_,50+sd,sz,0,0,1,a1+sd*mix(.22,1.18,op)+Math.sin(t*1.2+i+F.ph)*.03*op-Math.PI/2,1.5708,.14*sd,.08,.24,43,43,0,0,1,1,1,1)}}
+          for(const sd of[-1,1])put(x0_,y0_,50+sd,sz,0,0,1,a1+sd*mix(.22,1.18,op)+Math.sin(tw*1.2+i+F.ph)*.03*op-Math.PI/2,1.5708,.14*sd,.08,.24,43,43,0,0,1,1,1,1)}}
       }
     }
   if(0&&over&&over.r&&over.bs&&over.r.front>over.bs+140*over.r.k){const v=over.r,ph=t*.2,s=over.bs+(rm?0:Math.sin(ph)*80*v.k),S=v.S;let a=0,b=S.length-1;while(a<b){const c=a+b+1>>1;S[c]<=s?a=c:b=c-1}a=Math.min(a,S.length-2);const q=cl((s-S[a])/((S[a+1]-S[a])||1)),p0=v.P[a],p1=v.P[a+1],bx=mix(p0[0],p1[0],q),by=mix(p0[1],p1[1],q),fw=rm||Math.cos(ph)>=0,th=Math.atan2(p1[1]-p0[1],p1[0]-p0[0])+(fw?0:Math.PI)+(rm?0:Math.sin(t*14)*.05),L=bug.len;
