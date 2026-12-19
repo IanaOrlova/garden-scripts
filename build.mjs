@@ -24,6 +24,9 @@ const fixes = [
   // The vine in the open menu: phone size up to 767.
   ['const s=W<=768?1:1.3', 'const s=W<=767?1:1.3'],
   ['k:(W<=768?.56:.74)', 'k:(W<=767?.56:.74)'],
+  // Stack icon: on Webflow it is an <img> (Stack item Icon prop), not an svg inside h3;
+  // without img in the selector querySelector returns null and plant() throws.
+  ["querySelector('h3 svg,h3 i')", "querySelector('h3 svg,h3 i,img')"],
 ];
 for (const [from, to] of fixes) {
   const count = src.split(from).length - 1;
