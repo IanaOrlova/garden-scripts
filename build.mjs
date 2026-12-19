@@ -37,12 +37,24 @@ for (const [from, to] of fixes) {
   src = src.replace(from, to);
 }
 
+// Work tabs can hide every card (an empty "Workflows" tab). flora reads the first visible card in three
+// places (ivy, the #over vine on mobile and on desktop) and throws on an empty list, so all reads go through cards(),
+// which falls back to the .grid box itself. Expected exactly three times in the original.
+const cardsSel = "$$('.grid article:not([hidden])')";
+const cardsCount = src.split(cardsSel).length - 1;
+if (cardsCount !== 3) {
+  console.error(`Expected the visible-cards selector three times in the original, found ${cardsCount}. Update build.mjs.`);
+  process.exit(1);
+}
+src = src.split(cardsSel).join('cards()');
+
 // Own scope: on Webflow the global $ is jQuery, so flora gets its own $ / $$ and declares no globals.
 // Page scripts ask flora to re-measure (e.g. after the project filter) with:
 //   document.dispatchEvent(new Event('flora:relayout'))
 const out = `/* flora.js ${tag}: built by build.mjs from the original, do not edit by hand */
 (() => {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const cards=()=>{const v=$$('.grid article:not([hidden])');return v.length?v:$$('.grid').slice(0,1)};
 ${src.trimEnd()}
 document.addEventListener('flora:relayout',()=>{if(ok){W=0;size()}});
 })();

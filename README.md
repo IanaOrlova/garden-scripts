@@ -11,7 +11,7 @@ Scripts for the garden Webflow site, served by jsDelivr.
 ## Use in Webflow
 Site settings → Custom code → Footer code:
 ```html
-<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.2.0/flora.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.2.1/flora.js" defer></script>
 ```
 The page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
 
