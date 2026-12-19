@@ -18,12 +18,12 @@ let src = readFileSync(here('../webflow-agent/_source/flora.js'), 'utf8');
 const fixes = [
   // Absolute texture URL (a relative path breaks on Webflow pages) + CORS, or WebGL rejects the cross-origin image.
   ["im.src='img/flora.webp'", `im.crossOrigin='anonymous';im.src='${textureUrl}'`],
-  // Layout modes on Webflow's breakpoints: mobile ≤ 767, tablet 768–991, desktop ≥ 992
-  // (the original uses 768 / 1024).
-  ['m=W<=768,tb=!m&&W<=1024', 'm=W<=767,tb=!m&&W<=991'],
-  // The vine in the open menu: phone size up to 767.
-  ['const s=W<=768?1:1.3', 'const s=W<=767?1:1.3'],
-  ['k:(W<=768?.56:.74)', 'k:(W<=767?.56:.74)'],
+  // Layout modes on the site's breakpoints: mobile ≤ 479, tablet 480–991 (landscape phones get the
+  // tablet layout), desktop ≥ 992 (the original uses 768 / 1024).
+  ['m=W<=768,tb=!m&&W<=1024', 'm=W<=479,tb=!m&&W<=991'],
+  // The vine in the open menu: phone size up to 479.
+  ['const s=W<=768?1:1.3', 'const s=W<=479?1:1.3'],
+  ['k:(W<=768?.56:.74)', 'k:(W<=479?.56:.74)'],
   // Stack icon: on Webflow it is an <img> (Stack item Icon prop), not an svg inside h3;
   // without img in the selector querySelector returns null and plant() throws.
   ["querySelector('h3 svg,h3 i')", "querySelector('h3 svg,h3 i,img')"],
