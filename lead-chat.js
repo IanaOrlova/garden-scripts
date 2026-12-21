@@ -15,6 +15,7 @@
   const FIELDS = ['task', 'current_state', 'timeline', 'contact']; // one per question, in order
   // The last answer must hold an email, a Telegram (@name or t.me/name) or a phone number, not only a name.
   const REACHABLE = /[^\s@]+@[^\s@]+\.[^\s@]{2,}|(^|[^\w@.-])@[a-z]\w{3,}|t\.me\/\w{4,}|\d([\s().-]*\d){6,}/i;
+  const EMAIL_TYPO = /[^\s@]@/; // something@…, but REACHABLE did not accept it: ihor@gmailcom
 
   const TEXT = {
     en: {
@@ -26,6 +27,7 @@
       placeholder: 'Type your answer',
       contactPlaceholder: 'Name, email or Telegram',
       noContact: 'Almost done! I also need a way to reach you: an email, or a Telegram username starting with @.',
+      emailTypo: 'There seems to be a typo in the email. Please check it: it should look like name@gmail.com.',
       send: 'Send',
       sending: 'Sending your details…',
       success: 'Got it, thank you! I’ll look through the details and get back to you soon.',
@@ -48,6 +50,7 @@
       placeholder: 'Напиши відповідь',
       contactPlaceholder: 'Ім’я, email або Telegram',
       noContact: 'Майже готово! Потрібен ще контакт, щоб я могла відповісти: email або нік у Telegram, що починається з @.',
+      emailTypo: 'Здається, в email є помилка. Перевір, будь ласка: він має виглядати як name@gmail.com.',
       send: 'Надіслати',
       sending: 'Надсилаю…',
       success: 'Готово, дякую! Перегляну деталі й незабаром зв’яжуся з тобою.',
@@ -253,14 +256,24 @@
     const value = input.value.trim();
     if (!value || status !== 'asking') return;
     const isContact = step() === FIELDS.length - 1;
-    if (isContact) contact = contact ? `${contact}, ${value}` : value;
     bubble('visitor', value);
     input.value = '';
     resize();
-    if (isContact && !REACHABLE.test(contact)) {
-      bubble('site', (t) => t.noContact);
-      sync();
-      return;
+    if (isContact) {
+      const all = contact ? `${contact}, ${value}` : value;
+      const reachable = REACHABLE.test(all);
+      const typo = !reachable && EMAIL_TYPO.test(value);
+      if (typo) {
+        input.value = value; // back in the field to correct, and not kept in the lead
+        resize();
+      } else {
+        contact = all;
+      }
+      if (!reachable) {
+        bubble('site', (t) => (typo ? t.emailTypo : t.noContact));
+        sync();
+        return;
+      }
     }
     answers[FIELDS[step()]] = isContact ? contact : value;
     if (step() < FIELDS.length) {
