@@ -165,6 +165,7 @@ body:has(> .w-webflow-badge) .lead-chat { --lead-chat-bottom: calc(60px + var(--
   position: relative;
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: calc(8 * var(--lead-chat-unit));
   padding: calc(12 * var(--lead-chat-unit));
@@ -181,6 +182,14 @@ body:has(> .w-webflow-badge) .lead-chat { --lead-chat-bottom: calc(60px + var(--
   resize: none;
 }
 .lead-chat_input::placeholder { color: var(--_color-mode---text--muted); opacity: 1; }
+.lead-chat .lead-chat_input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--_color-mode---text--error); }
+.lead-chat_error {
+  flex: 0 0 100%;
+  padding: 0 calc(4 * var(--lead-chat-unit));
+  color: var(--_color-mode---text--error);
+  font-size: calc(14 * var(--lead-chat-unit));
+  line-height: 1.35;
+}
 .lead-chat_input:focus-visible { outline-offset: 0; }
 .lead-chat_send {
   flex: none;

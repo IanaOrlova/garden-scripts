@@ -27,6 +27,7 @@
       placeholder: 'Type your answer',
       contactPlaceholder: 'Name, email or Telegram',
       noContact: 'Almost done! I also need a way to reach you: an email, or a Telegram username starting with @.',
+      contactHint: 'For example: name@gmail.com or @username',
       emailTypo: 'There seems to be a typo in the email. Please check it: it should look like name@gmail.com.',
       send: 'Send',
       sending: 'Sending your details…',
@@ -50,6 +51,7 @@
       placeholder: 'Напиши відповідь',
       contactPlaceholder: 'Ім’я, email або Telegram',
       noContact: 'Майже готово! Потрібен ще контакт, щоб я могла відповісти: email або нік у Telegram, що починається з @.',
+      contactHint: 'Наприклад: name@gmail.com або @username',
       emailTypo: 'Здається, в email є помилка. Перевір, будь ласка: він має виглядати як name@gmail.com.',
       send: 'Надіслати',
       sending: 'Надсилаю…',
@@ -80,7 +82,8 @@
   let lang = detectLang();
   let status = 'asking'; // asking | sending | done | failed
   let answers = {};
-  let contact = ''; // the last answer, collected over several messages if the first has only a name
+  let name = ''; // the last question answered without a contact: sent together with the contact
+  let hint = ''; // TEXT key of the error under the field
   let payload = null; // kept for a retry
   let translated = []; // [element, (texts) => string]: rewritten when the page language changes
 
@@ -130,7 +133,9 @@
   const trap = make('div', 'trap', { 'aria-hidden': 'true' });
   const honeypot = make('input', '', { type: 'text', name: 'website_honeypot', tabindex: '-1', autocomplete: 'off' });
   trap.append(honeypot);
-  form.append(input, send, trap);
+  const error = make('div', 'error', { id: 'lead-chat-error', role: 'alert' });
+  input.setAttribute('aria-describedby', error.id);
+  form.append(input, send, error, trap);
   panel.append(head, log, form);
   root.append(launcher, panel);
 
@@ -171,13 +176,17 @@
     progress.hidden = status === 'done';
     restart.hidden = step() === 0 || status === 'sending'; // nothing to reset yet / the request is on its way
     send.disabled = !input.value.trim();
+    error.hidden = !hint;
+    error.textContent = hint && t[hint];
+    input.setAttribute('aria-invalid', String(!!hint));
     translated.forEach(([el, text]) => { el.textContent = text(t); });
   };
 
   const reset = () => {
     status = 'asking';
     answers = {};
-    contact = '';
+    name = '';
+    hint = '';
     payload = null;
     translated = [];
     log.replaceChildren();
@@ -256,26 +265,25 @@
     const value = input.value.trim();
     if (!value || status !== 'asking') return;
     const isContact = step() === FIELDS.length - 1;
+    if (isContact && !REACHABLE.test(value)) {
+      const typo = EMAIL_TYPO.test(value);
+      if (typo || name) {
+        hint = typo ? 'emailTypo' : 'contactHint'; // the text stays in the field, the chat doesn't grow
+        sync();
+        toEnd(); // the hint makes the log shorter
+        return;
+      }
+      name = value; // asked for a contact in the chat only once
+    }
     bubble('visitor', value);
     input.value = '';
     resize();
-    if (isContact) {
-      const all = contact ? `${contact}, ${value}` : value;
-      const reachable = REACHABLE.test(all);
-      const typo = !reachable && EMAIL_TYPO.test(value);
-      if (typo) {
-        input.value = value; // back in the field to correct, and not kept in the lead
-        resize();
-      } else {
-        contact = all;
-      }
-      if (!reachable) {
-        bubble('site', (t) => (typo ? t.emailTypo : t.noContact));
-        sync();
-        return;
-      }
+    if (isContact && name === value) {
+      bubble('site', (t) => t.noContact);
+      sync();
+      return;
     }
-    answers[FIELDS[step()]] = isContact ? contact : value;
+    answers[FIELDS[step()]] = isContact && name ? `${name}, ${value}` : value;
     if (step() < FIELDS.length) {
       ask();
       sync();
@@ -286,7 +294,8 @@
   });
   input.addEventListener('input', () => {
     resize();
-    send.disabled = !input.value.trim();
+    hint = '';
+    sync();
   });
   input.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return; // Shift + Enter: a new line
