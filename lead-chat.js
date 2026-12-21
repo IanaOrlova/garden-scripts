@@ -13,6 +13,8 @@
   const MAX_LENGTH = 1000;
   const FALLBACK = '#mail'; // contact form section, offered when sending fails
   const FIELDS = ['task', 'current_state', 'timeline', 'contact']; // one per question, in order
+  // The last answer must hold an email, a Telegram (@name or t.me/name) or a phone number, not only a name.
+  const REACHABLE = /[^\s@]+@[^\s@]+\.[^\s@]{2,}|(^|[^\w@.-])@[a-z]\w{3,}|t\.me\/\w{4,}|\d([\s().-]*\d){6,}/i;
 
   const TEXT = {
     en: {
@@ -23,6 +25,7 @@
       step: 'Question',
       placeholder: 'Type your answer',
       contactPlaceholder: 'Name, email or Telegram',
+      noContact: 'Almost done! I also need a way to reach you: an email, or a Telegram username starting with @.',
       send: 'Send',
       sending: 'Sending your details…',
       success: 'Got it, thank you! I’ll look through the details and get back to you soon.',
@@ -44,6 +47,7 @@
       step: 'Питання',
       placeholder: 'Напиши відповідь',
       contactPlaceholder: 'Ім’я, email або Telegram',
+      noContact: 'Майже готово! Потрібен ще контакт, щоб я могла відповісти: email або нік у Telegram, що починається з @.',
       send: 'Надіслати',
       sending: 'Надсилаю…',
       success: 'Готово, дякую! Перегляну деталі й незабаром зв’яжуся з тобою.',
@@ -73,6 +77,7 @@
   let lang = detectLang();
   let status = 'asking'; // asking | sending | done | failed
   let answers = {};
+  let contact = ''; // the last answer, collected over several messages if the first has only a name
   let payload = null; // kept for a retry
   let translated = []; // [element, (texts) => string]: rewritten when the page language changes
 
@@ -169,6 +174,7 @@
   const reset = () => {
     status = 'asking';
     answers = {};
+    contact = '';
     payload = null;
     translated = [];
     log.replaceChildren();
@@ -246,10 +252,17 @@
     e.preventDefault();
     const value = input.value.trim();
     if (!value || status !== 'asking') return;
-    answers[FIELDS[step()]] = value;
+    const isContact = step() === FIELDS.length - 1;
+    if (isContact) contact = contact ? `${contact}, ${value}` : value;
     bubble('visitor', value);
     input.value = '';
     resize();
+    if (isContact && !REACHABLE.test(contact)) {
+      bubble('site', (t) => t.noContact);
+      sync();
+      return;
+    }
+    answers[FIELDS[step()]] = isContact ? contact : value;
     if (step() < FIELDS.length) {
       ask();
       sync();
