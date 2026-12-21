@@ -1,0 +1,319 @@
+/* lead-chat.js: 4-question lead chat, sends the answers to a webhook as JSON.
+   Use: <script src=".../lead-chat.js" data-webhook="https://..." defer></script>
+   Styles come from lead-chat.css next to this file. */
+(() => {
+  const script = document.currentScript;
+  const webhook = script && script.dataset.webhook;
+  if (!webhook) {
+    console.warn('lead-chat: add data-webhook to the script tag');
+    return;
+  }
+
+  const TIMEOUT = 15000; // ms before a silent webhook counts as failed
+  const MAX_LENGTH = 1000;
+  const FALLBACK = '#mail'; // contact form section, offered when sending fails
+  const FIELDS = ['task', 'current_state', 'timeline', 'contact']; // one per question, in order
+
+  const TEXT = {
+    en: {
+      open: 'Open project chat',
+      close: 'Close chat',
+      restart: 'Start over',
+      title: 'Let’s talk about your project',
+      step: 'Question',
+      placeholder: 'Type your answer',
+      contactPlaceholder: 'Name, email or Telegram',
+      send: 'Send',
+      sending: 'Sending your details…',
+      success: 'Got it, thank you! I’ll look through the details and get back to you soon.',
+      error: 'Your message didn’t go through. Please try again, or use the contact form.',
+      retry: 'Try again',
+      form: 'Contact form',
+      questions: [
+        'Hi! Tell me what you’re looking to do — build a new website, update or fix an existing one, or automate workflows to save time, grow sales, and keep clients engaged?',
+        'What do you already have in place right now (like a website, designs, website copy, or tools you already use), or are we starting from scratch?',
+        'Do you have a target timeline or deadline in mind?',
+        'Thanks! Leave your name and the best way to reach you (email or Telegram) — I’ll review your details and get back to you.',
+      ],
+    },
+    uk: {
+      open: 'Відкрити чат про проєкт',
+      close: 'Закрити чат',
+      restart: 'Почати спочатку',
+      title: 'Поговорімо про твій проєкт',
+      step: 'Питання',
+      placeholder: 'Напиши відповідь',
+      contactPlaceholder: 'Ім’я, email або Telegram',
+      send: 'Надіслати',
+      sending: 'Надсилаю…',
+      success: 'Готово, дякую! Перегляну деталі й незабаром зв’яжуся з тобою.',
+      error: 'Повідомлення не надіслалося. Спробуй ще раз або скористайся формою на сайті.',
+      retry: 'Спробувати ще раз',
+      form: 'Контактна форма',
+      questions: [
+        'Привіт! Розкажи, що плануєш зробити — створити новий сайт, оновити чи допрацювати поточний, чи автоматизувати процеси, щоб економити час, збільшувати продажі й утримувати клієнтів?',
+        'Що вже є зараз (наприклад, сайт, макети, тексти для сайту чи сервіси, якими користуєшся), чи починаємо з нуля?',
+        'Чи є бажані терміни або дедлайн?',
+        'Дякую! Залиш своє ім’я та зручний контакт (email або Telegram) — перегляну деталі й зв’яжуся з тобою.',
+      ],
+    },
+  };
+
+  const ICON = {
+    chat: '<path d="M4 5.5h16v11H10l-4.5 3.5v-3.5H4z"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    restart: '<path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/>',
+    send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  };
+
+  // Ukrainian: <html lang="uk"> (Webflow Localization sets it) or a /uk/ (/ua/) first URL segment. Otherwise English.
+  const detectLang = () =>
+    /^uk\b/i.test(document.documentElement.lang) || /^\/(uk|ua)(\/|$)/i.test(location.pathname) ? 'uk' : 'en';
+
+  let lang = detectLang();
+  let status = 'asking'; // asking | sending | done | failed
+  let answers = {};
+  let payload = null; // kept for a retry
+  let translated = []; // [element, (texts) => string]: rewritten when the page language changes
+
+  const make = (tag, cls, attrs = {}) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = 'lead-chat_' + cls;
+    for (const name in attrs) el.setAttribute(name, attrs[name]);
+    return el;
+  };
+  const iconButton = (cls, icon, type = 'button') => {
+    const el = make('button', cls, { type });
+    el.innerHTML = `<span class="lead-chat_icon"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></span>`;
+    return el;
+  };
+  const say = (el, text) => {
+    translated.push([el, text]);
+    el.textContent = text(TEXT[lang]);
+    return el;
+  };
+
+  /* Markup */
+  const root = document.createElement('div');
+  root.className = 'lead-chat';
+  const launcher = iconButton('launcher', 'chat');
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.setAttribute('aria-controls', 'lead-chat-panel');
+
+  const panel = make('div', 'panel', {
+    id: 'lead-chat-panel', role: 'dialog', 'aria-labelledby': 'lead-chat-title', tabindex: '-1',
+  });
+  panel.hidden = true;
+  const head = make('div', 'head');
+  const heading = make('div', 'heading');
+  const title = make('div', 'title', { id: 'lead-chat-title' });
+  const progress = make('div', 'progress');
+  heading.append(title, progress);
+  const restart = iconButton('tool', 'restart');
+  const close = iconButton('tool', 'close');
+  head.append(heading, restart, close);
+
+  const log = make('div', 'log', { role: 'log', 'aria-live': 'polite', tabindex: '0', 'aria-labelledby': 'lead-chat-title' });
+
+  const form = make('form', 'form', { novalidate: '' });
+  const input = make('textarea', 'input', { rows: '1', maxlength: MAX_LENGTH, name: 'answer', autocomplete: 'off' });
+  const send = iconButton('send', 'send', 'submit');
+  // Honeypot: people never see or reach it, bots that fill every field do. The webhook decides what to do with it.
+  const trap = make('div', 'trap', { 'aria-hidden': 'true' });
+  const honeypot = make('input', '', { type: 'text', name: 'website_honeypot', tabindex: '-1', autocomplete: 'off' });
+  trap.append(honeypot);
+  form.append(input, send, trap);
+  panel.append(head, log, form);
+  root.append(launcher, panel);
+
+  /* Conversation */
+  const step = () => Object.keys(answers).length;
+  const toEnd = () => { log.scrollTop = log.scrollHeight; };
+  const bubble = (from, text) => {
+    const el = make('div', 'message', { 'data-from': from });
+    if (typeof text === 'function') say(el, text);
+    else el.textContent = text;
+    log.append(el);
+    toEnd();
+    return el;
+  };
+  const ask = () => {
+    const i = step();
+    bubble('site', (t) => t.questions[i]);
+  };
+  const resize = () => {
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 'px';
+  };
+
+  const sync = () => {
+    const t = TEXT[lang];
+    const n = Math.min(step() + 1, FIELDS.length);
+    const placeholder = n === FIELDS.length ? t.contactPlaceholder : t.placeholder;
+    root.lang = lang;
+    title.textContent = t.title;
+    progress.textContent = `${t.step} ${n} / ${FIELDS.length}`;
+    launcher.setAttribute('aria-label', t.open);
+    close.setAttribute('aria-label', t.close);
+    restart.setAttribute('aria-label', t.restart);
+    send.setAttribute('aria-label', t.send);
+    input.placeholder = placeholder;
+    input.setAttribute('aria-label', placeholder);
+    form.hidden = status !== 'asking';
+    progress.hidden = status === 'done';
+    restart.hidden = step() === 0 || status === 'sending'; // nothing to reset yet / the request is on its way
+    send.disabled = !input.value.trim();
+    translated.forEach(([el, text]) => { el.textContent = text(t); });
+  };
+
+  const reset = () => {
+    status = 'asking';
+    answers = {};
+    payload = null;
+    translated = [];
+    log.replaceChildren();
+    form.reset();
+    resize();
+    ask();
+    sync();
+  };
+
+  const actions = (...items) => {
+    const row = make('div', 'actions');
+    row.append(...items);
+    log.append(row);
+    toEnd();
+    return row;
+  };
+  const textButton = (text, onClick) => {
+    const el = say(make('button', 'action', { type: 'button' }), text);
+    el.addEventListener('click', onClick);
+    return el;
+  };
+  const restartAndFocus = () => {
+    reset();
+    input.focus();
+  };
+
+  const submit = async () => {
+    status = 'sending';
+    const wait = bubble('site', (t) => t.sending);
+    wait.dataset.state = 'sending';
+    sync();
+    panel.focus({ preventScroll: true }); // the input is hidden now, keep the keyboard inside the chat
+
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), TIMEOUT);
+    let ok = false;
+    try {
+      const response = await fetch(webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: abort.signal,
+      });
+      ok = response.ok;
+    } catch (e) {
+      // Network, CORS or timeout: the visitor gets the same friendly message.
+    }
+    clearTimeout(timer);
+    wait.remove();
+
+    if (ok) {
+      status = 'done';
+      bubble('site', (t) => t.success);
+      actions(textButton((t) => t.restart, restartAndFocus));
+    } else {
+      status = 'failed';
+      const message = bubble('site', (t) => t.error);
+      message.dataset.state = 'error';
+      const items = [textButton((t) => t.retry, () => {
+        message.remove();
+        row.remove();
+        submit();
+      })];
+      if (document.querySelector(FALLBACK)) {
+        const link = say(make('a', 'action', { href: FALLBACK }), (t) => t.form);
+        link.addEventListener('click', () => toggle(false));
+        items.push(link);
+      }
+      const row = actions(...items);
+    }
+    sync();
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = input.value.trim();
+    if (!value || status !== 'asking') return;
+    answers[FIELDS[step()]] = value;
+    bubble('visitor', value);
+    input.value = '';
+    resize();
+    if (step() < FIELDS.length) {
+      ask();
+      sync();
+      return;
+    }
+    payload = { lang, ...answers, website_honeypot: honeypot.value };
+    submit();
+  });
+  input.addEventListener('input', () => {
+    resize();
+    send.disabled = !input.value.trim();
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return; // Shift + Enter: a new line
+    e.preventDefault();
+    form.requestSubmit();
+  });
+
+  /* Open / close */
+  const toggle = (open, returnFocus) => {
+    panel.hidden = !open;
+    launcher.hidden = open;
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) {
+      resize();
+      toEnd();
+      // On touch the keyboard would cover the first question, so only the panel gets focus.
+      const target = status === 'asking' && matchMedia('(hover: hover)').matches ? input : panel;
+      target.focus({ preventScroll: true });
+    } else if (returnFocus) {
+      launcher.focus({ preventScroll: true });
+    }
+  };
+  launcher.addEventListener('click', () => toggle(true));
+  close.addEventListener('click', () => toggle(false, true));
+  restart.addEventListener('click', restartAndFocus);
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) toggle(false, true);
+  });
+
+  // Keep the panel above the on-screen keyboard.
+  const view = window.visualViewport;
+  if (view) {
+    const place = () => {
+      const covered = view.scale > 1.01 ? 0 : Math.max(0, window.innerHeight - view.height - view.offsetTop);
+      root.style.setProperty('--lead-chat-keyboard', covered + 'px');
+    };
+    view.addEventListener('resize', place);
+    view.addEventListener('scroll', place);
+  }
+
+  // A language switch without a page load.
+  new MutationObserver(() => {
+    lang = detectLang();
+    sync();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  // Show the widget only once its styles are in.
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = new URL('lead-chat.css', script.src).href;
+  css.addEventListener('load', () => {
+    reset();
+    document.body.append(root);
+  });
+  document.head.append(css);
+})();

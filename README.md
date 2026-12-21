@@ -7,16 +7,19 @@ Scripts for the garden Webflow site, served by jsDelivr.
 | `flora.js` | WebGL plants, **built** by `build.mjs` — do not edit by hand |
 | `flora.webp` | plant texture atlas loaded by `flora.js` (copy of `../webflow-agent/_source/flora.webp`) |
 | `build.mjs` | builds `flora.js` from `../webflow-agent/_source/flora.js` |
+| `lead-chat.js` | lead chat widget: 4 questions (en / uk), sends the answers to a webhook. Plain source, no build |
+| `lead-chat.css` | its styles, loaded by `lead-chat.js` from the same folder |
 
 ## Use in Webflow
 Site settings → Custom code → Footer code:
 ```html
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.3.0/flora.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.0/lead-chat.js" data-webhook="https://…" defer></script>
 ```
-The page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
+The webhook address lives only in `data-webhook`, not in this repo. For flora, the page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
 
 ## Release a new version
-1. `node build.mjs v1.0.1` (the texture URL inside points to the same tag).
+1. Flora changed: `node build.mjs v1.0.1` (the texture URL inside points to the same tag). Only the chat changed: skip this step and leave the flora URL in Webflow as it is.
 2. Commit, then `git tag v1.0.1`, `git push` and `git push origin v1.0.1` (a plain tag is not pushed by `--follow-tags`).
 3. In Webflow change the version in the script URL.
 
