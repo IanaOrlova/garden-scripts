@@ -14,7 +14,7 @@ Scripts for the garden Webflow site, served by jsDelivr.
 Site settings → Custom code → Footer code:
 ```html
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.3.0/flora.js" defer></script>
-<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.3/lead-chat.js" data-webhook="https://…" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.4/lead-chat.js" data-webhook="https://…" defer></script>
 ```
 The webhook address lives only in `data-webhook`, not in this repo. For flora, the page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
 
