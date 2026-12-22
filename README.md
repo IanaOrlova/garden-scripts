@@ -5,7 +5,7 @@ Scripts for the garden Webflow site, served by jsDelivr.
 | File | What |
 |---|---|
 | `flora-main.js` | **experimental, not used on the site** (scrolling jittered on iPhone, reverted to `flora.js` v1.8.0 on 2026-12-22). Loads the plants: runs `flora.js` unchanged in a Web Worker on OffscreenCanvas (the page never waits for the plants); browsers without WebGL2 in workers get `flora.js` on the main thread; `?flora=classic` forces that for comparison |
-| `flora.js` | WebGL plants, **built** by `build.mjs` — do not edit by hand; the site loads it directly (tag `v1.8.0`) |
+| `flora.js` | WebGL plants, **built** by `build.mjs` — do not edit by hand; the site loads it directly (tag `v1.10.0`) |
 | `flora.webp` | plant texture atlas loaded by `flora.js` on desktop (copy of `../webflow-agent/_source/flora.webp`) |
 | `flora-2k.webp` | the same atlas at 2048×1536 for screens ≤ 991 px (command in `build.mjs`); remake it when `flora.webp` changes |
 | `build.mjs` | builds `flora.js` from `../webflow-agent/_source/flora.js` |
@@ -16,7 +16,7 @@ Scripts for the garden Webflow site, served by jsDelivr.
 ## Use in Webflow
 Site settings → Custom code → Footer code:
 ```html
-<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.8.0/flora.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.10.0/flora.js" defer></script>
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.7.0/flow.js" defer></script>
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.4/lead-chat.js" data-webhook="https://…" defer></script>
 <!-- On garden the chat is added by a small loader after the page load instead (sites/garden/code/footer.html); it sets the same src and data-webhook. -->
