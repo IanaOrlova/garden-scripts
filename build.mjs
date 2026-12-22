@@ -11,13 +11,21 @@ if (!/^v\d+\.\d+\.\d+$/.test(tag ?? '')) {
 }
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const textureUrl = `https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@${tag}/flora.webp`;
+const base = `https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@${tag}`;
+
+// Phones and tablets (≤ 991) load flora-2k.webp: the same atlas at 2048×1536 (UVs are normalized),
+// about 3× lighter to download and 4× less work to decode, upload and mipmap. Made from flora.webp with:
+//   sharp('flora.webp').resize(2048,1536,{kernel:'lanczos3'}).webp({quality:90,alphaQuality:100,effort:6,smartSubsample:true})
+const textureExpr = `'${base}/'+(document.documentElement.clientWidth<=991?'flora-2k.webp':'flora.webp')`;
 let src = readFileSync(here('../webflow-agent/_source/flora.js'), 'utf8');
 
 // Each fix must match exactly once, so a changed original fails loudly instead of shipping half-fixed.
 const fixes = [
   // Absolute texture URL (a relative path breaks on Webflow pages) + CORS, or WebGL rejects the cross-origin image.
-  ["im.src='img/flora.webp'", `im.crossOrigin='anonymous';im.src='${textureUrl}'`],
+  ["im.src='img/flora.webp'", `im.crossOrigin='anonymous';im.src=${textureExpr}`],
+  // Phones and tablets render the WebGL canvas at up to 1.5× device pixels instead of 2× (about 44% fewer
+  // pixels per frame; the plants are soft shapes, the difference is hard to see). Desktop stays at 2×.
+  ['D=Math.min(devicePixelRatio||1,2)*scale', 'D=Math.min(devicePixelRatio||1,W<=991?1.5:2)*scale'],
   // Layout modes on the site's breakpoints: mobile ≤ 479, tablet 480–991 (landscape phones get the
   // tablet layout), desktop ≥ 992 (the original uses 768 / 1024).
   ['m=W<=768,tb=!m&&W<=1024', 'm=W<=479,tb=!m&&W<=991'],
@@ -77,4 +85,4 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 })();
 `;
 writeFileSync(here('./flora.js'), out);
-console.log(`flora.js built for ${tag}; texture: ${textureUrl}`);
+console.log(`flora.js built for ${tag}; textures: ${base}/flora.webp, flora-2k.webp (≤ 991)`);

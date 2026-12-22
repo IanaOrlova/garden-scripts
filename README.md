@@ -5,7 +5,8 @@ Scripts for the garden Webflow site, served by jsDelivr.
 | File | What |
 |---|---|
 | `flora.js` | WebGL plants, **built** by `build.mjs` — do not edit by hand |
-| `flora.webp` | plant texture atlas loaded by `flora.js` (copy of `../webflow-agent/_source/flora.webp`) |
+| `flora.webp` | plant texture atlas loaded by `flora.js` on desktop (copy of `../webflow-agent/_source/flora.webp`) |
+| `flora-2k.webp` | the same atlas at 2048×1536 for screens ≤ 991 px (command in `build.mjs`); remake it when `flora.webp` changes |
 | `build.mjs` | builds `flora.js` from `../webflow-agent/_source/flora.js` |
 | `flow.js` | automation block in the Process section: the spark that runs along the track and lights the nodes. Plain source, no build |
 | `lead-chat.js` | lead chat widget: 4 questions (en / uk), sends the answers to a webhook. Plain source, no build |
@@ -14,9 +15,10 @@ Scripts for the garden Webflow site, served by jsDelivr.
 ## Use in Webflow
 Site settings → Custom code → Footer code:
 ```html
-<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.6.1/flora.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.8.0/flora.js" defer></script>
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.7.0/flow.js" defer></script>
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.4/lead-chat.js" data-webhook="https://…" defer></script>
+<!-- On garden the chat is added by a small loader after the page load instead (sites/garden/code/footer.html); it sets the same src and data-webhook. -->
 ```
 The webhook address lives only in `data-webhook`, not in this repo. For flora, the page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
 
