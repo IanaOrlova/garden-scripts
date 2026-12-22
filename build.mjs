@@ -84,5 +84,22 @@ document.addEventListener('flora:relayout',()=>{if(ok){W=0;size()}});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[hreflang]');if(a&&ok)try{sessionStorage.setItem(GROWTH,JSON.stringify({t:Date.now(),g:growthNow()}))}catch(_){}},true);
 })();
 `;
+// flora-main.js runs this same flora.js in a worker against a snapshot of the page. Every selector flora
+// reads must be in its SEL list, every Range target in TEXT, and nothing else from the page may be touched;
+// a new page read in the original stops the build here instead of breaking the worker on the site.
+{
+  const main = readFileSync(here('./flora-main.js'), 'utf8');
+  const list = (name) => { const m = main.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`)); return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : []; };
+  const SEL = list('SEL'), TEXT = list('TEXT');
+  const used = new Set([...out.matchAll(/(?:\bR|\bA|\$\$|\$)\('([^']+)'\)/g)].map((m) => m[1]));
+  ['#gl', '#over'].forEach((s) => used.delete(s));
+  const missing = [...used].filter((s) => !SEL.includes(s));
+  const ranges = (out.match(/createRange\(\)/g) || []).length;
+  const known = ["querySelector('h3 svg,h3 i,img')"].every((s) => out.includes(s));
+  if (missing.length || ranges !== 2 || !known || TEXT.some((s) => !SEL.includes(s))) {
+    console.error(`flora-main.js snapshot is out of date: missing selectors ${JSON.stringify(missing)}, createRange() ${ranges} (expected 2), stack icon query ${known ? 'ok' : 'changed'}. Update SEL / TEXT / SUB in flora-main.js.`);
+    process.exit(1);
+  }
+}
 writeFileSync(here('./flora.js'), out);
 console.log(`flora.js built for ${tag}; textures: ${base}/flora.webp, flora-2k.webp (≤ 991)`);
