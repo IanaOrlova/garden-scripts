@@ -23,7 +23,8 @@
 
   const classic = () => {
     // Fresh canvases: a canvas handed to a worker can't be used here any more.
-    for (const c of [gl, over]) { const n = c.cloneNode(false); c.replaceWith(n); }
+    // #over stays hidden until flora places it (its cssText replaces the inline style), so no layout shift.
+    for (const c of [gl, over]) { const n = c.cloneNode(false); n.style.visibility = c === over ? 'hidden' : ''; c.replaceWith(n); }
     gl = over = null;
     const s = document.createElement('script');
     s.src = base + 'flora.js';
@@ -32,7 +33,8 @@
   // ?flora=classic forces the main-thread version (to compare the two on a phone).
   if (/[?&]flora=classic\b/.test(location.search)) { classic(); return; }
   let can = false;
-  try { can = typeof Worker === 'function' && 'transferControlToOffscreen' in gl && !!new OffscreenCanvas(1, 1).getContext('webgl2'); } catch (_) {}
+  // Cheap checks only: creating a test WebGL context here would block the page; the worker tests WebGL2 itself.
+  try { can = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && 'transferControlToOffscreen' in gl; } catch (_) {}
   if (!can) { classic(); return; }
 
   const box = (r, y) => ({ l: r.left, t: r.top + y, w: r.width, h: r.height });
@@ -73,6 +75,8 @@
 
   let saved = null;
   try { saved = sessionStorage.getItem(GROWTH); } catch (_) {}
+  // #over gets its place (cssText) from the worker a moment later: hidden until then, so it doesn't count as a layout shift.
+  over.style.visibility = 'hidden';
   const og = gl.transferControlToOffscreen(), oo = over.transferControlToOffscreen();
   w.postMessage({
     t: 'init', gl: og, over: oo, snap: snap(), f: frameState(), saved, url: base + 'flora.js',
@@ -210,6 +214,9 @@
         S = m.snap; applyFrame(m.f); reduced = m.reduced; hover = m.hover;
         if (m.saved !== null) store['flora:growth'] = m.saved;
         GL = styled(m.gl, 'gl'); OV = styled(m.over, 'over');
+        let ok2 = false;
+        try { ok2 = !!new OffscreenCanvas(1, 1).getContext('webgl2'); } catch (_) {}
+        if (!ok2) { post({ t: 'fail', v: 'no WebGL2 in workers' }); return; }
         try { importScripts(m.url); } catch (e) { post({ t: 'fail', v: String(e && e.message || e) }); }
       }
     };
