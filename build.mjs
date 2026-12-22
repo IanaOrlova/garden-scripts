@@ -48,6 +48,20 @@ if (cardsCount !== 3) {
 }
 src = src.split(cardsSel).join('cards()');
 
+// Language switch: a click on a link with hreflang saves how far every plant has grown (the same
+// snapshot plant() takes before re-measuring), and the next page starts from it instead of from zero,
+// so the hero wisteria doesn't regrow on every switch. Kept for 60 s, read once; a normal visit grows from scratch.
+const oldStart = 'const old=';
+const oldEnd = ',y0=scrollY';
+const oi = src.indexOf(oldStart), oe = src.indexOf(oldEnd, oi);
+if (src.split(oldStart).length - 1 !== 1 || oe < 0 || src.split('function plant(){').length - 1 !== 1) {
+  console.error('Expected one "const old=…,y0=scrollY" snapshot and one plant() in the original. Update build.mjs.');
+  process.exit(1);
+}
+const snapshot = src.slice(oi + oldStart.length, oe);
+src = src.slice(0, oi) + 'const old=takeGrowth()||' + src.slice(oi + oldStart.length);
+src = src.replace('function plant(){', () => `function growthNow(){return ${snapshot}}\nfunction plant(){`);
+
 // Own scope: on Webflow the global $ is jQuery, so flora gets its own $ / $$ and declares no globals.
 // Page scripts ask flora to re-measure (e.g. after the project filter) with:
 //   document.dispatchEvent(new Event('flora:relayout'))
@@ -55,8 +69,11 @@ const out = `/* flora.js ${tag}: built by build.mjs from the original, do not ed
 (() => {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const cards=()=>{const v=$$('.grid article:not([hidden])');return v.length?v:$$('.grid').slice(0,1)};
+const GROWTH='flora:growth';let saved=null;try{const s=JSON.parse(sessionStorage.getItem(GROWTH)||'null');sessionStorage.removeItem(GROWTH);if(s&&Date.now()-s.t<6e4)saved=s.g}catch(_){}
+const takeGrowth=()=>{const g=saved;saved=null;return g};
 ${src.trimEnd()}
 document.addEventListener('flora:relayout',()=>{if(ok){W=0;size()}});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[hreflang]');if(a&&ok)try{sessionStorage.setItem(GROWTH,JSON.stringify({t:Date.now(),g:growthNow()}))}catch(_){}},true);
 })();
 `;
 writeFileSync(here('./flora.js'), out);
