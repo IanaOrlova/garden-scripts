@@ -21,8 +21,17 @@ let src = readFileSync(here('../webflow-agent/_source/flora.js'), 'utf8');
 
 // Each fix must match exactly once, so a changed original fails loudly instead of shipping half-fixed.
 const fixes = [
-  // Absolute texture URL (a relative path breaks on Webflow pages) + CORS, or WebGL rejects the cross-origin image.
-  ["im.src='img/flora.webp'", `im.crossOrigin='anonymous';im.src=${textureExpr}`],
+  // Textures: flora first shows the light flora-lo.webp (1024×768), then swaps in the full atlas.
+  // Absolute URLs (a relative path breaks on Webflow pages) + CORS on both images, or WebGL rejects them.
+  // window.FLORA_IMG / FLORA_IMG_LO still override (not used on the site).
+  ["window.FLORA_IMG||'img/flora.webp'", `window.FLORA_IMG||${textureExpr}`],
+  ["SRC.replace(/\\.webp(\\?.*)?$/,'-lo.webp$1')", `'${base}/flora-lo.webp'`],
+  ['const im=new Image,hi=', "const im=new Image;im.crossOrigin='anonymous';const hi="],
+  ["lo.fetchPriority='high'", "lo.crossOrigin='anonymous';lo.fetchPriority='high'"],
+  // Texture swap lo → full: the original sets TEXTURE_MAX_LEVEL after generateMipmap, so the full image gets
+  // mip levels 1–3 only (the lo limit) while MAX_LEVEL becomes 5: the texture is incomplete and draws black.
+  // Set the limit first, then generate.
+  ['gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);', 'gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,hi?5:3);gl.generateMipmap(gl.TEXTURE_2D);'],
   // Phones and tablets render the WebGL canvas at up to 1.5× device pixels instead of 2× (about 44% fewer
   // pixels per frame; the plants are soft shapes, the difference is hard to see). Desktop stays at 2×.
   ['D=Math.min(devicePixelRatio||1,2)*scale', 'D=Math.min(devicePixelRatio||1,W<=991?1.5:2)*scale'],
