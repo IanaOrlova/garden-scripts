@@ -1,7 +1,14 @@
 /* lead-chat.js: 4-question lead chat, sends the answers to a webhook as JSON.
    Use: <script src=".../lead-chat.js" data-webhook="https://..." defer></script>
-   Optional data-analytics="https://...": after a lead is delivered, one widget_action / chat_submitted
-   event goes there (the page analytics webhook), never the answers themselves.
+   Optional data-analytics="https://...": the chat funnel goes there (the page analytics webhook) as
+   widget_action events, never the answers themselves:
+     step_N / chat_answer              question N answered (button or Enter)
+     step_4 / chat_contact_name_only   last question answered with a name only, the chat asks for a contact
+     step_4 / chat_contact_retry       still no contact, or an email typo: the hint is shown
+     step_N / chat_restart             "Start over" after N answers
+     step_N / chat_closed              chat closed while questions were still open (N answers so far)
+     lead-chat / chat_submitted        the lead webhook answered OK (once per lead, also after Try again)
+     lead-chat / chat_failed           sending failed
    Styles come from lead-chat.css next to this file. */
 (() => {
   const script = document.currentScript;
@@ -86,6 +93,7 @@
   let lang = detectLang();
   let status = 'asking'; // asking | sending | done | failed
   let answers = {};
+  let leadTracked = false; // chat_submitted goes once per lead
   let name = ''; // the last question answered without a contact: sent together with the contact
   let hint = ''; // TEXT key of the error under the field
   let payload = null; // kept for a retry
@@ -188,6 +196,7 @@
 
   const reset = () => {
     status = 'asking';
+    leadTracked = false;
     answers = {};
     name = '';
     hint = '';
@@ -213,13 +222,14 @@
     return el;
   };
   const restartAndFocus = () => {
+    track('step_' + step(), 'chat_restart');
     reset();
     input.focus();
   };
 
-  // One analytics event per delivered lead. Same ids, landing UTM / referrer and opt-out (?notrack)
-  // as the page analytics script (localStorage pf_visitor_id / pf_notrack, sessionStorage pf_session_id / pf_source).
-  const trackLead = () => {
+  // Funnel events (see the header). Same ids, landing UTM / referrer and opt-out (?notrack) as the page
+  // analytics script (localStorage pf_visitor_id / pf_notrack, sessionStorage pf_session_id / pf_source).
+  const track = (elementId, text) => {
     if (!analytics || /bot|crawler|spider|headless/i.test(navigator.userAgent || '')) return;
     let sessionId = '', visitorId = '', source = {};
     try {
@@ -241,8 +251,8 @@
         utm_campaign: source.utm_campaign || '',
         referrer: source.referrer || document.referrer || '',
         page_path: window.location.pathname,
-        element_id: 'lead-chat',
-        element_text: 'chat_submitted',
+        element_id: elementId,
+        element_text: text,
         href: '',
         scroll_depth: '',
         event_name: 'widget_action',
@@ -276,11 +286,15 @@
 
     if (ok) {
       status = 'done';
-      trackLead();
+      if (!leadTracked) {
+        leadTracked = true;
+        track('lead-chat', 'chat_submitted');
+      }
       bubble('site', (t) => t.success);
       actions(textButton((t) => t.restart, restartAndFocus));
     } else {
       status = 'failed';
+      track('lead-chat', 'chat_failed');
       const message = bubble('site', (t) => t.error);
       message.dataset.state = 'error';
       const items = [textButton((t) => t.retry, () => {
@@ -307,6 +321,7 @@
       const typo = EMAIL_TYPO.test(value);
       if (typo || name) {
         hint = typo ? 'emailTypo' : 'contactHint'; // the text stays in the field, the chat doesn't grow
+        track('step_' + FIELDS.length, 'chat_contact_retry');
         sync();
         toEnd(); // the hint makes the log shorter
         return;
@@ -317,11 +332,13 @@
     input.value = '';
     resize();
     if (isContact && name === value) {
+      track('step_' + FIELDS.length, 'chat_contact_name_only');
       bubble('site', (t) => t.noContact);
       sync();
       return;
     }
     answers[FIELDS[step()]] = isContact && name ? `${name}, ${value}` : value;
+    track('step_' + step(), 'chat_answer');
     if (step() < FIELDS.length) {
       ask();
       sync();
@@ -343,6 +360,7 @@
 
   /* Open / close */
   const toggle = (open, returnFocus) => {
+    if (!open && !panel.hidden && status === 'asking') track('step_' + step(), 'chat_closed');
     panel.hidden = !open;
     launcher.hidden = open;
     launcher.setAttribute('aria-expanded', String(open));
