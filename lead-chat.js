@@ -1,5 +1,7 @@
 /* lead-chat.js: 4-question lead chat, sends the answers to a webhook as JSON.
    Use: <script src=".../lead-chat.js" data-webhook="https://..." defer></script>
+   Optional data-analytics="https://...": after a lead is delivered, one widget_action / chat_submitted
+   event goes there (the page analytics webhook), never the answers themselves.
    Styles come from lead-chat.css next to this file. */
 (() => {
   const script = document.currentScript;
@@ -8,6 +10,8 @@
     console.warn('lead-chat: add data-webhook to the script tag');
     return;
   }
+
+  const analytics = script.dataset.analytics || ''; // optional, see the header
 
   const TIMEOUT = 15000; // ms before a silent webhook counts as failed
   const MAX_LENGTH = 1000;
@@ -213,6 +217,39 @@
     input.focus();
   };
 
+  // One analytics event per delivered lead. Same ids, landing UTM / referrer and opt-out (?notrack)
+  // as the page analytics script (localStorage pf_visitor_id / pf_notrack, sessionStorage pf_session_id / pf_source).
+  const trackLead = () => {
+    if (!analytics || /bot|crawler|spider|headless/i.test(navigator.userAgent || '')) return;
+    let sessionId = '', visitorId = '', source = {};
+    try {
+      if (localStorage.getItem('pf_notrack') === '1') return;
+      sessionId = sessionStorage.getItem('pf_session_id') || '';
+      visitorId = localStorage.getItem('pf_visitor_id') || '';
+      source = JSON.parse(sessionStorage.getItem('pf_source') || 'null') || {};
+    } catch (e) {}
+    fetch(analytics, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        timestamp: new Date().toISOString(),
+        session_id: sessionId,
+        visitor_id: visitorId,
+        utm_source: source.utm_source || '',
+        utm_medium: source.utm_medium || '',
+        utm_campaign: source.utm_campaign || '',
+        referrer: source.referrer || document.referrer || '',
+        page_path: window.location.pathname,
+        element_id: 'lead-chat',
+        element_text: 'chat_submitted',
+        href: '',
+        scroll_depth: '',
+        event_name: 'widget_action',
+      }),
+    }).catch(() => {});
+  };
+
   const submit = async () => {
     status = 'sending';
     const wait = bubble('site', (t) => t.sending);
@@ -239,6 +276,7 @@
 
     if (ok) {
       status = 'done';
+      trackLead();
       bubble('site', (t) => t.success);
       actions(textButton((t) => t.restart, restartAndFocus));
     } else {

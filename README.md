@@ -22,7 +22,7 @@ Site settings → Custom code → Footer code:
 <script src="https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@v1.4.4/lead-chat.js" data-webhook="https://…" defer></script>
 <!-- On garden the chat is added by a small loader after the page load instead (sites/garden/code/footer.html); it sets the same src and data-webhook. -->
 ```
-The webhook address lives only in `data-webhook`, not in this repo. For flora, the page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
+The webhook address lives only in `data-webhook`, not in this repo. Optional `data-analytics="https://…"` (the page analytics webhook): after a lead is delivered, the chat sends one `widget_action` / `chat_submitted` event there, without the answers. For flora, the page needs `<canvas id="gl" aria-hidden="true"></canvas>` and `<canvas id="over" aria-hidden="true"></canvas>` (Embed) and the frozen classes from `webflow-agent/sites/garden/spec.md`.
 
 ## Release a new version
 1. Flora changed: `node build.mjs v1.0.1` (it also checks that every page selector flora reads is in the `SEL` list of the experimental `flora-main.js`, and stops if not) (the texture URL inside points to the same tag). Only the chat changed: skip this step and leave the flora URL in Webflow as it is.
