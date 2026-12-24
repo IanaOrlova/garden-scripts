@@ -238,26 +238,35 @@
       visitorId = localStorage.getItem('pf_visitor_id') || '';
       source = JSON.parse(sessionStorage.getItem('pf_source') || 'null') || {};
     } catch (e) {}
-    fetch(analytics, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        timestamp: new Date().toISOString(),
-        session_id: sessionId,
-        visitor_id: visitorId,
-        utm_source: source.utm_source || '',
-        utm_medium: source.utm_medium || '',
-        utm_campaign: source.utm_campaign || '',
-        referrer: source.referrer || document.referrer || '',
-        page_path: window.location.pathname,
-        element_id: elementId,
-        element_text: text,
-        href: '',
-        scroll_depth: '',
-        event_name: 'widget_action',
-      }),
-    }).catch(() => {});
+    const body = JSON.stringify({
+      timestamp: new Date().toISOString(),
+      session_id: sessionId,
+      visitor_id: visitorId,
+      utm_source: source.utm_source || '',
+      utm_medium: source.utm_medium || '',
+      utm_campaign: source.utm_campaign || '',
+      referrer: source.referrer || document.referrer || '',
+      page_path: window.location.pathname,
+      element_id: elementId,
+      element_text: text,
+      href: '',
+      scroll_depth: '',
+      event_name: 'widget_action',
+    });
+    // One request at a time, shared with the page analytics script (window.__pfQueue): two events sent in
+    // the same moment make two parallel n8n runs that write to the same sheet row, and one row is lost.
+    // The next event waits for the answer to the previous one (at most 10 s).
+    window.__pfQueue = (window.__pfQueue || Promise.resolve()).then(() => {
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 10000);
+      return fetch(analytics, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        signal: abort.signal,
+        body,
+      }).catch(() => {}).then(() => clearTimeout(timer));
+    });
   };
 
   const submit = async () => {
