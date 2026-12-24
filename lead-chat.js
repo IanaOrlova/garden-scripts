@@ -228,14 +228,15 @@
   };
 
   // Funnel events (see the header). Same ids, landing UTM / referrer and opt-out (?notrack) as the page
-  // analytics script (localStorage pf_visitor_id / pf_notrack, sessionStorage pf_session_id / pf_source).
+  // analytics script (sessionStorage pf_visitor_id / pf_session_id / pf_source, localStorage pf_notrack).
+  // No lasting id: pf_visitor_id is per visit since analytics v9.
   const track = (elementId, text) => {
     if (!analytics || /bot|crawler|spider|headless/i.test(navigator.userAgent || '')) return;
     let sessionId = '', visitorId = '', source = {};
     try {
       if (localStorage.getItem('pf_notrack') === '1') return;
       sessionId = sessionStorage.getItem('pf_session_id') || '';
-      visitorId = localStorage.getItem('pf_visitor_id') || '';
+      visitorId = sessionStorage.getItem('pf_visitor_id') || '';
       source = JSON.parse(sessionStorage.getItem('pf_source') || 'null') || {};
     } catch (e) {}
     const body = JSON.stringify({
