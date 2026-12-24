@@ -57,13 +57,18 @@ for (const [from, to] of fixes) {
 // Work tabs can hide every card (an empty "Workflows" tab). flora reads the first visible card in three
 // places (ivy, the #over vine on mobile and on desktop) and throws on an empty list, so all reads go through cards(),
 // which falls back to the .grid box itself. Expected exactly three times in the original.
+// Since the 2026-12-24 original, flora filters visible cards itself and falls back to the .grid box
+// (`.filter(e=>!e.hidden&&e.getClientRects().length…)` + `||{…grid…}`), so the fix is skipped then.
 const cardsSel = "$$('.grid article:not([hidden])')";
+const ownFilter = "$$('.grid article')].filter(e=>!e.hidden&&e.getClientRects().length";
 const cardsCount = src.split(cardsSel).length - 1;
-if (cardsCount !== 3) {
-  console.error(`Expected the visible-cards selector three times in the original, found ${cardsCount}. Update build.mjs.`);
+const ownCount = src.split(ownFilter).length - 1;
+if (cardsCount === 3) {
+  src = src.split(cardsSel).join('cards()');
+} else if (!(cardsCount === 0 && ownCount === 3)) {
+  console.error(`Expected the visible-cards selector three times in the original (or flora's own filter three times), found ${cardsCount} / ${ownCount}. Update build.mjs.`);
   process.exit(1);
 }
-src = src.split(cardsSel).join('cards()');
 
 // Language switch: a click on a link with hreflang saves how far every plant has grown (the same
 // snapshot plant() takes before re-measuring), and the next page starts from it instead of from zero,

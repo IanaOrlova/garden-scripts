@@ -12,7 +12,7 @@
   const me = document.currentScript;
   const base = me ? me.src.replace(/[^/]*$/, '') : '';
   const GROWTH = 'flora:growth';
-  const SEL = ['.hero', '.hero h1', '.hero h1 span:last-child', '.hero .cta', '.grid', '.grid article:not([hidden])',
+  const SEL = ['.hero', '.hero h1', '.hero h1 span:last-child', '.hero .cta', '.grid', '.grid article:not([hidden])', '.grid article',
     '.serv', '.serv li', '.serv li p', '.serv li h3', '.proc', '.proc .plot', '.about', '.about h2', '.about .say',
     '.facts', '.stack', '.stack li', '.exp', '.faq', '.faq .side', '.mail', '#brief'];
   const TEXT = ['.hero h1 span:last-child', '.serv li h3']; // flora measures the text inside these (Range)
@@ -44,7 +44,7 @@
     for (const s of SEL) {
       els[s] = [...document.querySelectorAll(s)];
       q[s] = els[s].map((e) => {
-        const o = { r: box(e.getBoundingClientRect(), y), cls: [...e.classList] };
+        const o = { r: box(e.getBoundingClientRect(), y), cls: [...e.classList], hid: e.hidden };
         if (TEXT.includes(s)) { const g = document.createRange(); g.selectNodeContents(e); o.tr = box(g.getBoundingClientRect(), y); }
         if (SUB[s]) { const i = e.querySelector(SUB[s]); o.sub = i ? box(i.getBoundingClientRect(), y) : null; }
         return o;
@@ -124,6 +124,8 @@
       const p = list[i] || (list[i] = {
         lit: false, spin: 0,
         classList: { contains: (c) => p._d.cls.includes(c) },
+        get hidden() { return !!p._d.hid; },
+        getClientRects: () => (p._d.r.w || p._d.r.h ? [rect(p._d.r)] : []),
         getBoundingClientRect: () => rect(p._d.r),
         querySelector: () => (p._d.sub ? { getBoundingClientRect: () => rect(p._d.sub) } : null),
       });
