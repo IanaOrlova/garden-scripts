@@ -72,9 +72,12 @@ if (cardsCount === 3) {
   process.exit(1);
 }
 
-// Language switch: a click on a link with hreflang saves how far every plant has grown (the same
-// snapshot plant() takes before re-measuring), and the next page starts from it instead of from zero,
-// so the hero wisteria doesn't regrow on every switch. Kept for 60 s, read once; a normal visit grows from scratch.
+// Growth memory, so plants don't regrow from zero:
+// - language switch: a click on a link with hreflang saves how far every plant has grown (the same
+//   snapshot plant() takes before re-measuring) and the other language's page starts from it. Kept 60 s, read once.
+// - return to a page: leaving a page (pagehide) saves its growth under its own path for the browser tab's
+//   session, so home → case → back (or any later visit in the same tab) continues where the visitor left.
+//   A reload grows from scratch, and so does a different window width (other layout, other plants).
 const oldStart = 'const old=';
 const oldEnd = ',y0=scrollY';
 const oi = src.indexOf(oldStart), oe = src.indexOf(oldEnd, oi);
@@ -82,7 +85,15 @@ if (src.split(oldStart).length - 1 !== 1 || oe < 0 || src.split('function plant(
   console.error('Expected one "const old=…,y0=scrollY" snapshot and one plant() in the original. Update build.mjs.');
   process.exit(1);
 }
-const snapshot = src.slice(oi + oldStart.length, oe);
+// The services ferns are not in the original snapshot: their growth is added as item 8 and read back
+// where plant() builds them (a relayout still prefers the live ferns, as in the original).
+let snapshot = src.slice(oi + oldStart.length, oe);
+if (!snapshot.endsWith(']')) { console.error('The growth snapshot no longer ends with "]". Update build.mjs.'); process.exit(1); }
+snapshot = snapshot.slice(0, -1) + ',ferns?ferns.map(F=>F.g):0]';
+src = src.slice(0, oi + oldStart.length) + snapshot + src.slice(oe);
+const fernFrom = 'g:st?1:o?o.g:0';
+if (src.split(fernFrom).length - 1 !== 1) { console.error('Expected the fern growth "' + fernFrom + '" once in the original. Update build.mjs.'); process.exit(1); }
+src = src.replace(fernFrom, 'g:st?1:o?o.g:(old[8]&&old[8][i])||0');
 src = src.slice(0, oi) + 'const old=takeGrowth()||' + src.slice(oi + oldStart.length);
 src = src.replace('function plant(){', () => `function growthNow(){return ${snapshot}}\nfunction plant(){`);
 
@@ -93,11 +104,14 @@ const out = `/* flora.js ${tag}: built by build.mjs from the original, do not ed
 (() => {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const cards=()=>{const v=$$('.grid article:not([hidden])');return v.length?v:$$('.grid').slice(0,1)};
-const GROWTH='flora:growth';let saved=null;try{const s=JSON.parse(sessionStorage.getItem(GROWTH)||'null');sessionStorage.removeItem(GROWTH);if(s&&Date.now()-s.t<6e4)saved=s.g}catch(_){}
+const GROWTH='flora:growth',PAGE='flora:page:'+(location.pathname.replace(/[/]+$/,'')||'/'),cw=()=>document.documentElement.clientWidth;let saved=null;
+try{const s=JSON.parse(sessionStorage.getItem(GROWTH)||'null');sessionStorage.removeItem(GROWTH);if(s&&Date.now()-s.t<6e4&&s.w===cw())saved=s.g;
+else if((performance.getEntriesByType('navigation')[0]||{}).type!=='reload'){const p=JSON.parse(sessionStorage.getItem(PAGE)||'null');if(p&&p.w===cw())saved=p.g}}catch(_){}
 const takeGrowth=()=>{const g=saved;saved=null;return g};
 ${src.trimEnd()}
 document.addEventListener('flora:relayout',()=>{if(ok){W=0;size()}});
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[hreflang]');if(a&&ok)try{sessionStorage.setItem(GROWTH,JSON.stringify({t:Date.now(),g:growthNow()}))}catch(_){}},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[hreflang]');if(a&&ok)try{sessionStorage.setItem(GROWTH,JSON.stringify({t:Date.now(),w:cw(),g:growthNow()}))}catch(_){}},true);
+addEventListener('pagehide',()=>{if(ok)try{sessionStorage.setItem(PAGE,JSON.stringify({w:cw(),g:growthNow()}))}catch(_){}});
 })();
 `;
 // flora-main.js runs this same flora.js in a worker against a snapshot of the page. Every selector flora
