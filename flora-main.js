@@ -14,8 +14,9 @@
   const GROWTH = 'flora:growth';
   const SEL = ['.hero', '.hero h1', '.hero h1 span:last-child', '.hero .cta', '.grid', '.grid article:not([hidden])', '.grid article',
     '.serv', '.serv li', '.serv li p', '.serv li h3', '.proc', '.proc .plot', '.about', '.about h2', '.about .say',
-    '.facts', '.stack', '.stack li', '.exp', '.faq', '.faq .side', '.mail', '#brief'];
-  const TEXT = ['.hero h1 span:last-child', '.serv li h3']; // flora measures the text inside these (Range)
+    '.facts', '.stack', '.stack li', '.exp', '.faq', '.faq .side', '.mail', '#brief',
+    '[data-flora="case"]', 'h1']; // case pages (flora v1.6.0): the page marker and the title
+  const TEXT = ['.hero h1 span:last-child', '.serv li h3', 'h1']; // flora measures the text inside these (Range)
   const SUB = { '.stack li': 'h3 svg,h3 i,img' };              // and this child of each stack item
 
   let gl = document.getElementById('gl'), over = document.getElementById('over');

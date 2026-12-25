@@ -37,7 +37,8 @@ const fixes = [
   ['D=Math.min(devicePixelRatio||1,2)*scale', 'D=Math.min(devicePixelRatio||1,W<=991?1.5:2)*scale'],
   // Layout modes on the site's breakpoints: mobile ≤ 479, tablet 480–991 (landscape phones get the
   // tablet layout), desktop ≥ 992 (the original uses 768 / 1024).
-  ['m=W<=768,tb=!m&&W<=1024', 'm=W<=479,tb=!m&&W<=991'],
+  // Since the 2026-12-25 original the case-page branch (flora v1.6.0) repeats the same breakpoints: both are fixed.
+  ['m=W<=768,tb=!m&&W<=1024', 'm=W<=479,tb=!m&&W<=991', 2],
   // The vine in the open menu: phone size up to 479.
   ['const s=W<=768?1:1.3', 'const s=W<=479?1:1.3'],
   ['k:(W<=768?.56:.74)', 'k:(W<=479?.56:.74)'],
@@ -45,13 +46,14 @@ const fixes = [
   // without img in the selector querySelector returns null and plant() throws.
   ["querySelector('h3 svg,h3 i')", "querySelector('h3 svg,h3 i,img')"],
 ];
-for (const [from, to] of fixes) {
+// The third item, when given, is how many times the fix must match (default once).
+for (const [from, to, times = 1] of fixes) {
   const count = src.split(from).length - 1;
-  if (count !== 1) {
-    console.error(`Expected "${from}" once in the original, found ${count}. Update build.mjs.`);
+  if (count !== times) {
+    console.error(`Expected "${from}" ${times}× in the original, found ${count}. Update build.mjs.`);
     process.exit(1);
   }
-  src = src.replace(from, to);
+  src = src.split(from).join(to);
 }
 
 // Work tabs can hide every card (an empty "Workflows" tab). flora reads the first visible card in three
@@ -110,8 +112,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const missing = [...used].filter((s) => !SEL.includes(s));
   const ranges = (out.match(/createRange\(\)/g) || []).length;
   const known = ["querySelector('h3 svg,h3 i,img')"].every((s) => out.includes(s));
-  if (missing.length || ranges !== 2 || !known || TEXT.some((s) => !SEL.includes(s))) {
-    console.error(`flora-main.js snapshot is out of date: missing selectors ${JSON.stringify(missing)}, createRange() ${ranges} (expected 2), stack icon query ${known ? 'ok' : 'changed'}. Update SEL / TEXT / SUB in flora-main.js.`);
+  if (missing.length || ranges !== 3 || !known || TEXT.some((s) => !SEL.includes(s))) {
+    console.error(`flora-main.js snapshot is out of date: missing selectors ${JSON.stringify(missing)}, createRange() ${ranges} (expected 3: hero title, services titles, case title), stack icon query ${known ? 'ok' : 'changed'}. Update SEL / TEXT / SUB in flora-main.js.`);
     process.exit(1);
   }
 }
