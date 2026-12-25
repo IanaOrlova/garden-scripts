@@ -45,6 +45,12 @@ const fixes = [
   // Stack icon: on Webflow it is an <img> (Stack item Icon prop), not an svg inside h3;
   // without img in the selector querySelector returns null and plant() throws.
   ["querySelector('h3 svg,h3 i')", "querySelector('h3 svg,h3 i,img')"],
+  // The meadow at the bottom starts once the footer socials are on screen (FT = their bottom + 40 px,
+  // set by foot() when plant() measures), not only near the very end of the page (user's request).
+  // Desktop flowers wait for 'meadow' (home page and case page), phone flowers for dh-70, the grass for its top + 60.
+  ['meadow=dh-120*k', 'meadow=Math.min(dh-120*k,FT=foot())', 2],
+  ['trig:dh-70', 'trig:Math.min(dh-70,FT)'],
+  ['y+VH>G.y+60', 'y+VH>Math.min(G.y+60,FT)'],
 ];
 // The third item, when given, is how many times the fix must match (default once).
 for (const [from, to, times = 1] of fixes) {
@@ -76,8 +82,9 @@ if (cardsCount === 3) {
 // - language switch: a click on a link with hreflang saves how far every plant has grown (the same
 //   snapshot plant() takes before re-measuring) and the other language's page starts from it. Kept 60 s, read once.
 // - return to a page: leaving a page (pagehide) saves its growth under its own path for the browser tab's
-//   session, so home → case → back (or any later visit in the same tab) continues where the visitor left.
-//   A reload grows from scratch, and so does a different window width (other layout, other plants).
+//   session; it is used only when the visitor comes back with Back (navigation type back_forward, also the
+//   case page's back link, which calls history.back()). Any other visit, a reload included, grows from
+//   scratch, and so does a different window width (other layout, other plants).
 const oldStart = 'const old=';
 const oldEnd = ',y0=scrollY';
 const oi = src.indexOf(oldStart), oe = src.indexOf(oldEnd, oi);
@@ -106,8 +113,9 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const cards=()=>{const v=$$('.grid article:not([hidden])');return v.length?v:$$('.grid').slice(0,1)};
 const GROWTH='flora:growth',PAGE='flora:page:'+(location.pathname.replace(/[/]+$/,'')||'/'),cw=()=>document.documentElement.clientWidth;let saved=null;
 try{const s=JSON.parse(sessionStorage.getItem(GROWTH)||'null');sessionStorage.removeItem(GROWTH);if(s&&Date.now()-s.t<6e4&&s.w===cw())saved=s.g;
-else if((performance.getEntriesByType('navigation')[0]||{}).type!=='reload'){const p=JSON.parse(sessionStorage.getItem(PAGE)||'null');if(p&&p.w===cw())saved=p.g}}catch(_){}
+else if((performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'){const p=JSON.parse(sessionStorage.getItem(PAGE)||'null');if(p&&p.w===cw())saved=p.g}}catch(_){}
 const takeGrowth=()=>{const g=saved;saved=null;return g};
+let FT=1e9;const foot=()=>{const e=$('.footer_social');if(!e)return 1e9;return e.getBoundingClientRect().bottom+scrollY+40};
 ${src.trimEnd()}
 document.addEventListener('flora:relayout',()=>{if(ok){W=0;size()}});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[hreflang]');if(a&&ok)try{sessionStorage.setItem(GROWTH,JSON.stringify({t:Date.now(),w:cw(),g:growthNow()}))}catch(_){}},true);
