@@ -16,7 +16,8 @@
     '.serv', '.serv li', '.serv li p', '.serv li h3', '.proc', '.proc .plot', '.about', '.about h2', '.about .say',
     '.facts', '.stack', '.stack li', '.exp', '.faq', '.faq .side', '.mail', '#brief',
     '[data-flora="case"]', 'h1', // case pages (flora v1.6.0): the page marker and the title
-    '.footer_social']; // build.mjs: the meadow starts when the footer socials are on screen
+    '.footer_social', // build.mjs: the meadow starts when the footer socials are on screen
+    '[data-flora-meadow="off"]']; // build.mjs: case-style page without the bottom meadow (404)
   const TEXT = ['.hero h1 span:last-child', '.serv li h3', 'h1']; // flora measures the text inside these (Range)
   const SUB = { '.stack li': 'h3 svg,h3 i,img' };              // and this child of each stack item
 

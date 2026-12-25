@@ -51,6 +51,10 @@ const fixes = [
   ['meadow=dh-120*k', 'meadow=Math.min(dh-120*k,FT=foot())', 2],
   ['trig:dh-70', 'trig:Math.min(dh-70,FT)'],
   ['y+VH>G.y+60', 'y+VH>Math.min(G.y+60,FT)'],
+  // A case-style page without the bottom meadow (the one-screen 404): <main data-flora="case" data-flora-meadow="off">
+  // keeps the wisteria under the menu and skips the grass and meadow flowers.
+  ['grass=[makeGrass(W,dh,m?.62:cl(W/1440,.75,1.1),5)];\n   if(m)meadowM(add,dh);else meadowD(add,dh,k,meadow);',
+   'const nm=$(\'[data-flora-meadow="off"]\');grass=nm?[]:[makeGrass(W,dh,m?.62:cl(W/1440,.75,1.1),5)];\n   if(nm);else if(m)meadowM(add,dh);else meadowD(add,dh,k,meadow);'],
 ];
 // The third item, when given, is how many times the fix must match (default once).
 for (const [from, to, times = 1] of fixes) {
@@ -114,6 +118,7 @@ const cards=()=>{const v=$$('.grid article:not([hidden])');return v.length?v:$$(
 const GROWTH='flora:growth',PAGE='flora:page:'+(location.pathname.replace(/[/]+$/,'')||'/'),cw=()=>document.documentElement.clientWidth;let saved=null;
 try{const s=JSON.parse(sessionStorage.getItem(GROWTH)||'null');sessionStorage.removeItem(GROWTH);if(s&&Date.now()-s.t<6e4&&s.w===cw())saved=s.g;
 else if((performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'){const p=JSON.parse(sessionStorage.getItem(PAGE)||'null');if(p&&p.w===cw())saved=p.g}}catch(_){}
+if(!document.getElementById('gl'))return; // no flora canvas on this page: do nothing (the original throws on cv.hidden)
 const takeGrowth=()=>{const g=saved;saved=null;return g};
 let FT=1e9;const foot=()=>{const e=$('.footer_social');if(!e)return 1e9;return e.getBoundingClientRect().bottom+scrollY+40};
 ${src.trimEnd()}
