@@ -60,6 +60,24 @@ const fixes = [
   // keeps the wisteria under the menu and skips the grass and meadow flowers.
   ['grass=[makeGrass(W,dh,m?.62:cl(W/1440,.75,1.1),5)];\n   if(m)meadowM(add,dh);else meadowD(add,dh,k,meadow);',
    'const nm=$(\'[data-flora-meadow="off"]\');grass=nm?[]:[makeGrass(W,dh,m?.62:cl(W/1440,.75,1.1),5)];\n   if(nm);else if(m)meadowM(add,dh);else meadowD(add,dh,k,meadow);'],
+  // Shaders compile in the background (KHR_parallel_shader_compile): boot no longer waits for the driver
+  // (on a mid Android this was most of a 220–350 ms long task at start). The compile / link status checks and the
+  // uniform lookups (both block until the link is done) move to frame(), which skips drawing until both programs
+  // report COMPLETION_STATUS_KHR. A failed link hides the canvas, as a throw in boot did. Without the extension
+  // (some browsers) everything runs synchronously as before.
+  ['gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));',
+   'gl.compileShader(o);if(!PSC&&!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));'],
+  ['gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))',
+   'gl.linkProgram(p);if(PSC)return p;if(!gl.getProgramParameter(p,gl.LINK_STATUS))'],
+  ['const prog=(v,f,at)=>{', 'PSC=gl.getExtension(\'KHR_parallel_shader_compile\');const prog=(v,f,at)=>{'],
+  ["uP={V:gl.getUniformLocation(pP,'uV')};uL={};for(const n of['uV','uG','uZ','uC','uT'])uL[n]=gl.getUniformLocation(pL,n);",
+   "UNI=()=>{uP={V:gl.getUniformLocation(pP,'uV')};uL={};for(const n of['uV','uG','uZ','uC','uT'])uL[n]=gl.getUniformLocation(pL,n)};if(!PSC)UNI();"],
+  ['function boot(){', 'let PSC=null,UNI=null;function boot(){'],
+  ['requestAnimationFrame(frame);if(!ok||!tex||document.hidden)return;',
+   'requestAnimationFrame(frame);if(!ok||!tex||document.hidden)return;if(PSC&&UNI){if(!gl.getProgramParameter(pP,PSC.COMPLETION_STATUS_KHR)||!gl.getProgramParameter(pL,PSC.COMPLETION_STATUS_KHR))return;if(!gl.getProgramParameter(pP,gl.LINK_STATUS)||!gl.getProgramParameter(pL,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(pP)||gl.getProgramInfoLog(pL));ok=false;cv.hidden=true;return}UNI();UNI=null}'],
+  // Phones (≤ 479) keep the light 1024 px texture and never load the 2K atlas: its upload was a 250–290 ms long task
+  // on a mid Android, and at phone plant sizes with the 1.5× canvas cap the difference is hard to see.
+  ['hi=()=>{if(!im.src)im.src=SRC}', 'hi=()=>{if(!im.src&&document.documentElement.clientWidth>479)im.src=SRC}'],
 ];
 // The third item, when given, is how many times the fix must match (default once).
 for (const [from, to, times = 1] of fixes) {
