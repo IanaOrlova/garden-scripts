@@ -32,9 +32,11 @@ const fixes = [
   // mip levels 1–3 only (the lo limit) while MAX_LEVEL becomes 5: the texture is incomplete and draws black.
   // Set the limit first, then generate.
   ['gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);', 'gl.UNSIGNED_BYTE,im);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,hi?5:3);gl.generateMipmap(gl.TEXTURE_2D);'],
-  // Phones and tablets render the WebGL canvas at up to 1.5× device pixels instead of 2× (about 44% fewer
-  // pixels per frame; the plants are soft shapes, the difference is hard to see). Desktop stays at 2×.
-  ['D=Math.min(devicePixelRatio||1,2)*scale', 'D=Math.min(devicePixelRatio||1,W<=991?1.5:2)*scale'],
+  // WebGL canvas resolution cap: phones and tablets up to 1.5× device pixels, desktop up to 1.25× (the original
+  // uses 2×). On Retina desktops 2× meant a ~2880×2450 canvas redrawn every frame: with grown plants wheel
+  // scrolling dropped frames (Playwright, 1440 @2x: 15–18 frames over 50 ms vs 6 at 1.25×). The plants are soft
+  // shapes; at 1.25× the edges are only slightly softer.
+  ['D=Math.min(devicePixelRatio||1,2)*scale', 'D=Math.min(devicePixelRatio||1,W<=991?1.5:1.25)*scale'],
   // Layout modes on the site's breakpoints: mobile ≤ 479, tablet 480–991 (landscape phones get the
   // tablet layout), desktop ≥ 992 (the original uses 768 / 1024).
   // Since the 2026-12-25 original the case-page branch (flora v1.6.0) repeats the same breakpoints: both are fixed.
