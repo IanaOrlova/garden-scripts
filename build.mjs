@@ -13,10 +13,13 @@ if (!/^v\d+\.\d+\.\d+$/.test(tag ?? '')) {
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const base = `https://cdn.jsdelivr.net/gh/IanaOrlova/garden-scripts@${tag}`;
 
-// Phones and tablets (≤ 991) load flora-2k.webp: the same atlas at 2048×1536 (UVs are normalized),
-// about 3× lighter to download and 4× less work to decode, upload and mipmap. Made from flora.webp with:
+// Every screen loads flora-2k.webp: the same atlas at 2048×1536 (UVs are normalized), about 3× lighter to
+// download and 4× less work to decode, upload and mipmap. Made from flora.webp with:
 //   sharp('flora.webp').resize(2048,1536,{kernel:'lanczos3'}).webp({quality:90,alphaQuality:100,effort:6,smartSubsample:true})
-const textureExpr = `'${base}/'+(document.documentElement.clientWidth<=991?'flora-2k.webp':'flora.webp')`;
+// Desktop used the 4K flora.webp until v1.24.0: its upload (texImage2D + mipmaps) froze the main thread for
+// ~300 ms right while the hero wisteria grew (1440 @2x). With the 1.25× canvas cap the 2K atlas looks the same
+// (~85 ms). flora.webp stays in the repo, unused.
+const textureExpr = `'${base}/flora-2k.webp'`;
 let src = readFileSync(here('../webflow-agent/_source/flora.js'), 'utf8');
 
 // Each fix must match exactly once, so a changed original fails loudly instead of shipping half-fixed.
